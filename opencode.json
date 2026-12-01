@@ -10,6 +10,14 @@
           "xcodebuildmcp@2.7.0",
           "mcp"
         ]
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest"
+        ]
       }
     }
   }
