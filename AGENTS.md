@@ -191,3 +191,11 @@ Noms des skills : OpenCode les lit dans `~/.agents/skills`. Claude Code les voit
 - `check-sources` : tout changement d'une source externe (API appelée, dump téléchargé, code repris), avec le cliquet `check_sources.py`.
 - `swift-expert` : ingénierie Swift (concurrence, SPM, tests).
 - `swiftui-design-skill` : esthétique des vues SwiftUI, dans les contraintes de la section 6.
+
+## Convention documentée — docs structurantes en MAJUSCULES
+
+Les documents structurants de `docs/` restent en MAJUSCULES
+(`docs/SOURCES.md` — chemin cité par le skill `check-sources`,
+`docs/ARCHITECTURE.md`, `docs/DOMAINE.md`…) : conforme à l'esprit de la règle 1
+du skill `conventions-nommage`, écart de localisation accepté (2026-12-01).
+Les notes de contenu créées désormais sont en kebab-case.
