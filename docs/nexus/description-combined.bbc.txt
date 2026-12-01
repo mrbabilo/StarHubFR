@@ -1,0 +1,133 @@
+[center][img]https://PLACEHOLDER/banner_en.png[/img][/center]
+
+[spoiler=[b]🇫🇷 Version française[/b]]
+
+
+[size=5][b]Le gestionnaire de mods Stardew Valley natif pour macOS — en français.[/b][/size]
+
+Installez, organisez, mettez à jour, traduisez et dépannez vos mods sans ouvrir le Finder ni le terminal. Conçu et éprouvé sur des parcs de plusieurs centaines de mods.
+
+StarHubFR est un fork de [url=https://github.com/AppleBoiy/StarHubTH]StarHubTH[/url] par AppleBoiy, dont il reprend l'esprit tout en ajoutant le français de bout en bout, un diagnostic SMAPI approfondi, la mesure des performances et un atelier de traduction.
+
+[hr]
+[size=4][b]🩺 Il explique ce qui ne va pas[/b][/size]
+[list]
+[*]Le journal SMAPI devient un diagnostic lisible : dépendances à installer, mods en double, mods incompatibles avec votre version du jeu.
+[*]État de santé en un coup d'œil : versions de SMAPI et du jeu, mods chargés, ignorés ou en échec, dépendances manquantes.
+[*]Les fausses alertes mises à part — le message est cité, le mod n'est plus accusé à tort.
+[*]Tous les raccourcis de vos mods et leurs conflits, cherchables ; l'éditeur de config prévient quand une touche est déjà prise.
+[*]Conflits prévus avant de jouer : deux mods qui chargent le même asset en exclusif sont signalés, y compris à l'activation groupée ou par profil.
+[*]Quand rien ne désigne de coupable : l'app met vos mods en pause par moitiés et pose une question par étape — une dizaine d'essais suffisent, tout se remet en un clic.
+[/list]
+
+[size=4][b]⏱️ Performances mesurées, pas devinées[/b][/size]
+Une sonde optionnelle mesure le jeu pendant que vous jouez, puis l'onglet Performances compare deux moments : temps de chargement, fluidité, mémoire, textures — avec les mods qui pèsent le plus. Un écart ne compte qu'au-delà du bruit mesuré entre vos propres sessions ; sinon il reste gris. Benchmark automatique en alternant deux états du parc, mesure guidée avant/après en un clic avec comparatif A/B, diagnostics guidés et réversibles (Stardew Loading Optimizer, Stardropium), carte Environnement des packs Content Patcher.
+
+[size=4][b]📦 Installation et organisation[/b][/size]
+[list]
+[*]Glisser-déposer une archive (.zip, .7z, .rar) : structure détectée (mod seul, pack, composant d'un autre mod), conflits et dépendances annoncés avant l'installation.
+[*]Activer sans déplacer de fichiers : un mod, une sélection, ou tous à la fois. Un mod en pause est un dossier préfixé d'un point — visible, réversible, sans surprise.
+[*]Vos propres groupes pliables, ou un regroupement par catégorie : tout un groupe s'active ou se met en pause d'un geste. Une sélection part à la corbeille en un seul lot, restaurable en bloc.
+[*]Profils, catégories, filtres, marque « à écarter », approbations Nexus d'un clic.
+[*]Sauvegardes avant chaque écrasement : le mod entier, vos config.json et fr.json, et les fichiers qu'une mise à jour a emportés.
+[/list]
+
+[size=4][b]🔄 Mises à jour et téléchargements[/b][/size]
+Vérification sans compte via [url=https://smapi.io/]smapi.io[/url] ; si le service tombe, repli direct sur Nexus. Les mods sans verdict sont expliqués un par un, avec leur raison. Téléchargement dans l'app (compte Premium, ou lien nxm:// avec un compte gratuit). Chaque mise à jour montre ce qu'elle change : options de config, textes à traduire, traductions écartées.
+
+[size=4][b]🌐 Traduisez les mods dans l'app[/b][/size]
+Chaque fiche de mod a un onglet Traduction : anglais à gauche, français à droite, clé par clé. Une IA locale (Ollama, LM Studio — rien ne quitte votre machine) propose le brouillon, un glossaire de plus de mille noms du jeu est imposé au modèle, et les marqueurs du jeu sont protégés — un enregistrement qui en perd un est refusé. Export d'un lot ZIP pour un traducteur, fusion à son retour ; page Traductions FR pour suivre les traductions publiées sur Nexus.
+
+[size=4][b]🧭 Découvrir de nouveaux mods[/b][/size]
+Tendances, mises à jour récentes et sélection française, croisées avec ce que vous avez déjà installé. Recherche, catégories, fiche éclair puis Installer ou Ouvrir sur Nexus.
+
+[hr]
+[size=4][b]⚙️ Configuration requise[/b][/size]
+[list]
+[*]macOS 14 (Sonoma) ou ultérieur — application native Swift/SwiftUI, accessible VoiceOver.
+[*]Stardew Valley sur macOS (Steam ou GOG).
+[*][url=https://smapi.io/]SMAPI[/url] pour jouer avec des mods — l'app sait l'installer et le mettre à jour.
+[/list]
+
+[size=4][b]⬇️ Installation[/b][/size]
+[list=1]
+[*]Décompressez l'archive et glissez StarHubFR.app dans Applications.
+[*]Au premier lancement, macOS peut bloquer l'app, qui n'est pas notarisée : Réglages Système › Confidentialité et sécurité › Ouvrir quand même.
+[*]L'application vous guide : dossier du jeu, SMAPI, dossier Mods — puis un court guide de premier lancement règle l'essentiel.
+[/list]
+
+[size=3][b]🔐 Votre clé API Nexus et votre vie privée[/b][/size]
+La vérification des mises à jour et la découverte fonctionnent sans compte ni clé. Le téléchargement dans l'app et les approbations demandent [b]votre clé API personnelle[/b] (page Mon compte › API de Nexus Mods) : elle reste dans le trousseau macOS, ne quitte jamais votre machine hors des requêtes Nexus faites en votre nom, et peut être retirée à tout moment depuis les Réglages. La traduction par IA passe par un serveur local (Ollama, LM Studio) ou votre propre clé DeepL — au choix, jamais obligatoire.
+
+[size=3][b]🙏 Remerciements[/b][/size]
+StarHubFR s'appuie sur le travail de SMAPI et Pathoschild (compatibilité, manifestes), smapi.io (mises à jour, analyse de journaux), ZeroXPatch (SMAPILogDoctor), les auteurs des mods de performance décompilés et étudiés (Stardew Loading Optimizer, Stardropium, UltraSmooth, SDV-Radiance, Profiler), et de nombreux autres projets. Liste complète et statut de chacun : [url=https://github.com/mrbabilo/StarHubFR/blob/main/docs/SOURCES.md]SOURCES.md[/url] sur GitHub.
+
+[hr]
+[b]Code source, guide utilisateur et versions :[/b] [url=https://github.com/mrbabilo/StarHubFR]GitHub — StarHubFR[/url] (MIT). Projet original : [url=https://github.com/AppleBoiy/StarHubTH]StarHubTH[/url] par AppleBoiy.
+
+[/spoiler]
+
+
+[size=5][b]The native Stardew Valley mod manager for macOS — in French and English.[/b][/size]
+
+Install, organize, update, translate and troubleshoot your mods without opening the Finder or a terminal. Designed and battle-tested on collections of several hundred mods.
+
+StarHubFR is a fork of [url=https://github.com/AppleBoiy/StarHubTH]StarHubTH[/url] by AppleBoiy: same spirit, plus an end-to-end French interface, a deep SMAPI diagnostics screen, performance measurement and a built-in translation workshop.
+
+[hr]
+[size=4][b]🩺 It explains what is wrong[/b][/size]
+[list]
+[*]Your SMAPI log becomes a readable diagnosis: missing dependencies to install, duplicate mods, mods that don't support your game version.
+[*]Health at a glance: SMAPI and game versions, mods loaded, skipped or failed — each with its reason.
+[*]False alarms set apart — the original message is quoted, the mod is no longer blamed.
+[*]Every keybind from your mods, searchable, with conflicts; the config editor warns when a key is already taken.
+[*]Conflicts predicted before you play: two mods loading the same asset exclusively are flagged, including on bulk or profile activation.
+[*]When nothing points at a culprit, the app pauses your mods by halves and asks one question per step — about ten tries are enough, and everything reverts in one click.
+[/list]
+
+[size=4][b]⏱️ Performance measured, not guessed[/b][/size]
+An optional probe mod measures the game while you play; the Performance tab compares two moments: load times, frame pacing, memory, textures — with the heaviest mods named. A difference only counts beyond the noise measured between your own sessions; otherwise it stays grey. Automatic benchmark alternating two mod states, one-click before/after guided measurement with an A/B comparison, guided and reversible diagnostics (Stardew Loading Optimizer, Stardropium), and an Environment card for Content Patcher packs.
+
+[size=4][b]📦 Install and organize[/b][/size]
+[list]
+[*]Drop an archive (.zip, .7z, .rar): structure detected (single mod, pack, a component for another mod), conflicts and dependencies announced before anything is written.
+[*]Toggle without moving files: one mod, a selection, or all at once. A paused mod is a dot-prefixed folder — visible, reversible, no surprises.
+[*]Your own collapsible groups, or grouping by category: a whole group is enabled or paused in one go. A selection goes to the trash as a single batch, restorable at once.
+[*]Profiles, categories, filters, a "put aside" mark, one-click Nexus endorsements.
+[*]Backups before every overwrite: the whole mod, your config.json and fr.json, and files an update took away.
+[/list]
+
+[size=4][b]🔄 Updates and downloads[/b][/size]
+Update checks with no account via [url=https://smapi.io/]smapi.io[/url]; if the service is down, a direct Nexus fallback kicks in. Mods with no verdict are listed one by one with their reason. Download inside the app (Premium account, or the nxm:// link with a free account). Every update shows what it changes: config options, texts to translate, set-aside translations.
+
+[size=4][b]🌐 Translate mods inside the app[/b][/size]
+Every mod page has a Translation tab: English on the left, French on the right, key by key. A local AI (Ollama, LM Studio — nothing leaves your machine) drafts the translation, a glossary of a thousand game names is enforced on the model, and the game's tokens are protected — a save that loses one is refused. Export a ZIP batch for a translator, merge it back; an FR Translations page tracks French translations published on Nexus.
+
+[size=4][b]🧭 Discover new mods[/b][/size]
+Trending, recently updated and a French selection, crossed with what you already have. Search, categories, a quick card, then Install or Open on Nexus.
+
+[hr]
+[size=4][b]⚙️ Requirements[/b][/size]
+[list]
+[*]macOS 14 (Sonoma) or later — native Swift/SwiftUI app, VoiceOver accessible.
+[*]Stardew Valley on macOS (Steam or GOG).
+[*][url=https://smapi.io/]SMAPI[/url] to play with mods — the app installs and updates it for you.
+[/list]
+
+[size=4][b]⬇️ Installation[/b][/size]
+[list=1]
+[*]Unzip the archive and drag StarHubFR.app to Applications.
+[*]On first launch macOS may block the app, which is not notarized: System Settings › Privacy & Security › Open Anyway.
+[*]The app walks you through it: game folder, SMAPI, Mods folder — a short first-launch guide sets up the essentials.
+[/list]
+
+[spoiler=[b]🔐 Your Nexus API key and your privacy[/b]]
+Update checks and discovery work with no account and no key. Downloading and endorsing inside the app require [b]your personal API key[/b] (Nexus Mods › My account › API): it lives in the macOS keychain, never leaves your machine except in Nexus requests made on your behalf, and can be removed at any time from Settings. AI translation goes through a local server (Ollama, LM Studio) or your own DeepL key — optional, never required.
+[/spoiler]
+
+[spoiler=[b]🙏 Credits[/b]]
+StarHubFR builds on the work of SMAPI and Pathoschild (compatibility, manifests), smapi.io (updates, log analysis), ZeroXPatch (SMAPILogDoctor), and the authors of the performance mods decompiled and studied (Stardew Loading Optimizer, Stardropium, UltraSmooth, SDV-Radiance, Profiler), among many others. Full list and the status of each: [url=https://github.com/mrbabilo/StarHubFR/blob/main/docs/SOURCES.md]SOURCES.md[/url] on GitHub.
+[/spoiler]
+
+[hr]
+[b]Source code, user guide and releases:[/b] [url=https://github.com/mrbabilo/StarHubFR]GitHub — StarHubFR[/url] (MIT). Original project: [url=https://github.com/AppleBoiy/StarHubTH]StarHubTH[/url] by AppleBoiy.

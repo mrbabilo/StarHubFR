@@ -1,0 +1,1 @@
+The native mod manager for Stardew Valley on macOS: install, update, organize and troubleshoot hundreds of mods — SMAPI diagnostics, performance measurement, and a built-in French translation workshop.

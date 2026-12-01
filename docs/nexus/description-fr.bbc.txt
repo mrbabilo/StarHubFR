@@ -1,0 +1,65 @@
+[center][img]https://PLACEHOLDER/banner_fr.png[/img][/center]
+
+[size=5][b]Le gestionnaire de mods Stardew Valley natif pour macOS — en français.[/b][/size]
+
+Installez, organisez, mettez à jour, traduisez et dépannez vos mods sans ouvrir le Finder ni le terminal. Conçu et éprouvé sur des parcs de plusieurs centaines de mods.
+
+StarHubFR est un fork de [url=https://github.com/AppleBoiy/StarHubTH]StarHubTH[/url] par AppleBoiy, dont il reprend l'esprit tout en ajoutant le français de bout en bout, un diagnostic SMAPI approfondi, la mesure des performances et un atelier de traduction.
+
+[hr]
+[size=4][b]🩺 Il explique ce qui ne va pas[/b][/size]
+[list]
+[*]Le journal SMAPI devient un diagnostic lisible : dépendances à installer, mods en double, mods incompatibles avec votre version du jeu.
+[*]État de santé en un coup d'œil : versions de SMAPI et du jeu, mods chargés, ignorés ou en échec, dépendances manquantes.
+[*]Les fausses alertes mises à part — le message est cité, le mod n'est plus accusé à tort.
+[*]Tous les raccourcis de vos mods et leurs conflits, cherchables ; l'éditeur de config prévient quand une touche est déjà prise.
+[*]Conflits prévus avant de jouer : deux mods qui chargent le même asset en exclusif sont signalés, y compris à l'activation groupée ou par profil.
+[*]Quand rien ne désigne de coupable : l'app met vos mods en pause par moitiés et pose une question par étape — une dizaine d'essais suffisent, tout se remet en un clic.
+[/list]
+
+[size=4][b]⏱️ Performances mesurées, pas devinées[/b][/size]
+Une sonde optionnelle mesure le jeu pendant que vous jouez, puis l'onglet Performances compare deux moments : temps de chargement, fluidité, mémoire, textures — avec les mods qui pèsent le plus. Un écart ne compte qu'au-delà du bruit mesuré entre vos propres sessions ; sinon il reste gris. Benchmark automatique en alternant deux états du parc, mesure guidée avant/après en un clic avec comparatif A/B, diagnostics guidés et réversibles (Stardew Loading Optimizer, Stardropium), carte Environnement des packs Content Patcher.
+
+[size=4][b]📦 Installation et organisation[/b][/size]
+[list]
+[*]Glisser-déposer une archive (.zip, .7z, .rar) : structure détectée (mod seul, pack, composant d'un autre mod), conflits et dépendances annoncés avant l'installation.
+[*]Activer sans déplacer de fichiers : un mod, une sélection, ou tous à la fois. Un mod en pause est un dossier préfixé d'un point — visible, réversible, sans surprise.
+[*]Vos propres groupes pliables, ou un regroupement par catégorie : tout un groupe s'active ou se met en pause d'un geste. Une sélection part à la corbeille en un seul lot, restaurable en bloc.
+[*]Profils, catégories, filtres, marque « à écarter », approbations Nexus d'un clic.
+[*]Sauvegardes avant chaque écrasement : le mod entier, vos config.json et fr.json, et les fichiers qu'une mise à jour a emportés.
+[/list]
+
+[size=4][b]🔄 Mises à jour et téléchargements[/b][/size]
+Vérification sans compte via [url=https://smapi.io/]smapi.io[/url] ; si le service tombe, repli direct sur Nexus. Les mods sans verdict sont expliqués un par un, avec leur raison. Téléchargement dans l'app (compte Premium, ou lien nxm:// avec un compte gratuit). Chaque mise à jour montre ce qu'elle change : options de config, textes à traduire, traductions écartées.
+
+[size=4][b]🌐 Traduisez les mods dans l'app[/b][/size]
+Chaque fiche de mod a un onglet Traduction : anglais à gauche, français à droite, clé par clé. Une IA locale (Ollama, LM Studio — rien ne quitte votre machine) propose le brouillon, un glossaire de plus de mille noms du jeu est imposé au modèle, et les marqueurs du jeu sont protégés — un enregistrement qui en perd un est refusé. Export d'un lot ZIP pour un traducteur, fusion à son retour ; page Traductions FR pour suivre les traductions publiées sur Nexus.
+
+[size=4][b]🧭 Découvrir de nouveaux mods[/b][/size]
+Tendances, mises à jour récentes et sélection française, croisées avec ce que vous avez déjà installé. Recherche, catégories, fiche éclair puis Installer ou Ouvrir sur Nexus.
+
+[hr]
+[size=4][b]⚙️ Configuration requise[/b][/size]
+[list]
+[*]macOS 14 (Sonoma) ou ultérieur — application native Swift/SwiftUI, accessible VoiceOver.
+[*]Stardew Valley sur macOS (Steam ou GOG).
+[*][url=https://smapi.io/]SMAPI[/url] pour jouer avec des mods — l'app sait l'installer et le mettre à jour.
+[/list]
+
+[size=4][b]⬇️ Installation[/b][/size]
+[list=1]
+[*]Décompressez l'archive et glissez StarHubFR.app dans Applications.
+[*]Au premier lancement, macOS peut bloquer l'app, qui n'est pas notarisée : Réglages Système › Confidentialité et sécurité › Ouvrir quand même.
+[*]L'application vous guide : dossier du jeu, SMAPI, dossier Mods — puis un court guide de premier lancement règle l'essentiel.
+[/list]
+
+[spoiler=[b]🔐 Votre clé API Nexus et votre vie privée[/b]]
+La vérification des mises à jour et la découverte fonctionnent sans compte ni clé. Le téléchargement dans l'app et les approbations demandent [b]votre clé API personnelle[/b] (page Mon compte › API de Nexus Mods) : elle reste dans le trousseau macOS, ne quitte jamais votre machine hors des requêtes Nexus faites en votre nom, et peut être retirée à tout moment depuis les Réglages. La traduction par IA passe par un serveur local (Ollama, LM Studio) ou votre propre clé DeepL — au choix, jamais obligatoire.
+[/spoiler]
+
+[spoiler=[b]🙏 Remerciements[/b]]
+StarHubFR s'appuie sur le travail de SMAPI et Pathoschild (compatibilité, manifestes), smapi.io (mises à jour, analyse de journaux), ZeroXPatch (SMAPILogDoctor), les auteurs des mods de performance décompilés et étudiés (Stardew Loading Optimizer, Stardropium, UltraSmooth, SDV-Radiance, Profiler), et de nombreux autres projets. Liste complète et statut de chacun : [url=https://github.com/mrbabilo/StarHubFR/blob/main/docs/SOURCES.md]SOURCES.md[/url] sur GitHub.
+[/spoiler]
+
+[hr]
+[b]Code source, guide utilisateur et versions :[/b] [url=https://github.com/mrbabilo/StarHubFR]GitHub — StarHubFR[/url] (MIT). Projet original : [url=https://github.com/AppleBoiy/StarHubTH]StarHubTH[/url] par AppleBoiy.
