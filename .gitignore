@@ -83,3 +83,6 @@ StardewValley.Icon.*
 
 # Cache de décompilation de tools/keybind_contexts.py (DLL en C#, mégaoctets)
 .keybind-decompile-cache/
+
+# brouillons de mods lourds (restent sur disque, hors git)
+mods-tests/
