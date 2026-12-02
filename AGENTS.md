@@ -169,26 +169,17 @@ Boundaries: code/commits/PRs written normal.
 <!-- caveman-end -->
 
 
-## Mémoire agent (mise à jour : 2026-11-14)
+## Mémoire agent
 
-Contexte global, valable pour tous les projets de David :
-
-- OpenCode est l'agent principal : MCP globaux actifs — context7, deepwiki, chrome-devtools, notion, browse, crawl4ai (14 novembre 2026 : playwright désactivé, doublon de chrome-devtools et browse ; github désactivé, gh CLI connecté en remplacement). Claude Code : 4 MCP (caveman, chrome-devtools, leann-server, rea ; caveman-cloud retiré le 14 novembre 2026) et 12 plugins (plugin playwright désactivé). 25 skills globaux dans ~/.agents/skills (copie dans ~/.claude/skills ; usage dans ce projet : section « Skills à utiliser »). Les conventions de ce projet priment sur les skills génériques.
-- Préférences : travail en français ; recommandations vérifiées (installations, étoiles, réputation de la source, scans de sécurité) avant d'installer un outil ; jamais de secret en clair dans les fichiers de config (variables d'environnement uniquement, syntaxe {env:VAR}) ; diagnostic de la cause avant de corriger.
-- GitHub : compte mrbabilo. Clones locaux : /Volumes/BABILODONNEES/GitHub.
-- Mémoire complète : page Notion « Mémoire agent — OpenCode (David) » — https://app.notion.com/p/4149fa0959e381cd944dfe54e3838b9d
-
-### Ce projet
-- Gestionnaire de mods Stardew Valley (Swift, Swift Package Manager, cible StarHubTHCore, macOS 14+ — cohérent avec Info.plist LSMinimumSystemVersion). 6 suites de tests SPM.
-- Copie locale de StarHubFR (dépôt public github.com/mrbabilo/StarHubFR) — garder les deux noms en tête lors des échanges.
+- GitHub : compte `mrbabilo` ; clones locaux : `/Volumes/BABILODONNEES/GitHub` ; dépôt poussé : `github.com/mrbabilo/StarHubFR.git`.
+- Mémoire complète et préférences : page Notion « Mémoire agent — OpenCode (David) » — https://app.notion.com/p/4149fa0959e381cd944dfe54e3838b9d
 
 ## Skills à utiliser
 
-Noms des skills : OpenCode les lit dans `~/.agents/skills`. Claude Code les voit dans `~/.claude/skills`, sauf `brainstorming`, `writing-plans`, `test-driven-development` et `systematic-debugging`, qu'il appelle `superpowers:<nom>`. « Claude Code seul » marque un skill de plugin absent d'OpenCode. Les règles de ce fichier priment sur celles d'un skill.
+Skills : OpenCode les lit dans `~/.agents/skills`, Claude Code dans `~/.claude/skills` (`superpowers:<nom>` pour brainstorming, writing-plans, TDD, systematic-debugging ; « Claude Code seul » = absent d'OpenCode). Les règles de ce fichier priment.
 
 - Méthode : `brainstorming` avant une fonction nouvelle, `writing-plans` avant un chantier en plusieurs étapes, `systematic-debugging` avant de corriger un bug, `test-driven-development` pour le code couvert par des tests.
-- Skills du dépôt (`.agents/skills/`, lien local `.claude/skills`) : `build-app` (vérifier un changement Swift, gate scindé), `localization` (ajouter ou modifier un texte affiché), `release` (couper une version), `audit-code` (audit du code fichier par fichier), `audit-ux` (audit ou refonte UX/UI), `caveman-learn` (réduire le coût en jetons d'un agent), `check-sources` (cliquet des sources externes, `check_sources.py`).
-- `check-sources` : tout changement d'une source externe (API appelée, dump téléchargé, code repris), avec le cliquet `check_sources.py`.
+- Skills du dépôt (`.agents/skills/`, lien local `.claude/skills`) : `build-app` (vérifier un changement Swift, gate scindé), `localization` (ajouter ou modifier un texte affiché), `release` (couper une version), `audit-code` (audit du code fichier par fichier), `audit-ux` (audit ou refonte UX/UI), `caveman-learn` (réduire le coût en jetons d'un agent), `check-sources` (tout changement d'une source externe — API appelée, dump téléchargé, code repris — avec le cliquet `check_sources.py`).
 - `swift-expert` : ingénierie Swift (concurrence, SPM, tests).
 - `swiftui-design-skill` : esthétique des vues SwiftUI, dans les contraintes de la section 6.
 
