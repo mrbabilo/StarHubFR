@@ -52,7 +52,7 @@ Task 2: review — spec ✅, qualité : 2 Important + 1 Mineur.
 Task 2: Ruling: le correctif du filtre passe par `TranslationBatchPlanner.eligibleRows`
   plutôt qu'une nouvelle condition d'états. Le dépôt a déjà une définition de
   « ce qui reste à traduire » ; en avoir deux qui divergent est le piège
-  [[diverging-copies-hide-bugs]] qu'il a déjà payé. Coût si erreur : un couplage
+  « diverging-copies-hide-bugs » qu'il a déjà payé. Coût si erreur : un couplage
   de plus entre le lot JSON et le planneur du lot IA — annulable en une ligne.
 Task 2: fix round 1/5 dispatché (implémenteur ae4f72c repris).
 Task 2: fix round 1/5 (2 traités, 1 ouvert — fixture orpheline non discriminante ;

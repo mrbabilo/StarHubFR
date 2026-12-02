@@ -1472,7 +1472,7 @@ touchées).
       pas été appliquée au registre d'install ni aux ancres.
       **3 tests neufs** (2 274 → 2 277), dont le cas voisin qui doit continuer
       de purger. Le journal dit la différence
-      ([[warn-when-a-feature-shows-nothing]]). · **S**
+      (« warn-when-a-feature-shows-nothing »). · **S**
 - [x] **X70** ✅ *(corrigé le 2026-09-05)* — **Un parc qu'on ne voit pas n'est
       pas un parc vide.** `MaintenanceInventory.stalePreferenceKeys` juge chaque
       clé sur son absence de `installedFolders`. Ce lot vide ne veut pas dire
@@ -1497,7 +1497,7 @@ touchées).
       **2 tests neufs** (2 272 → 2 274), dont le cas voisin — un seul mod vu
       suffit à rendre le jugement. Et le journal dit la différence entre « tout
       est propre » et « je n'ai rien pu lire »
-      ([[warn-when-a-feature-shows-nothing]]). · **S**
+      (« warn-when-a-feature-shows-nothing »). · **S**
 - [x] **X69** ✅ *(corrigé le 2026-09-05)* — **Supprimer un mod laissait le
       registre des traductions derrière lui.** Trouvé en relisant le **delta du
       ViewModel** — 1 386 lignes ajoutées sur 31 commits depuis que sa tranche

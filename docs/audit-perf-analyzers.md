@@ -104,7 +104,7 @@ Commandes : `us_toggle`, `us_trace start|stop|status`, `us_diag`,
 
 1. **Pas d'attribution croisée à espérer de ces deux-là** — D1/D2 restent
    les bons plans ; rien à changer.
-2. **Reconnaître pour conduire** ([[a-diagnostic-screen-must-conduct]]) :
+2. **Reconnaître pour conduire** (« a-diagnostic-screen-must-conduct ») :
    les marqueurs `ULTRA SMOOTH — LAG TRACE DIAGNOSTIC REPORT` /
    `RECENT 60-SECOND LAG DIAGNOSTIC REPORT` dans le journal, et la
    présence de Radiance, sont reconnaissables par notre parseur existant
