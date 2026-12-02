@@ -199,3 +199,12 @@ Les documents structurants de `docs/` restent en MAJUSCULES
 `docs/ARCHITECTURE.md`, `docs/DOMAINE.md`…) : conforme à l'esprit de la règle 1
 du skill `conventions-nommage`, écart de localisation accepté (2026-12-01).
 Les notes de contenu créées désormais sont en kebab-case.
+
+## Vérification
+
+<!-- une ligne par commande de vérification (lint, typecheck, tests) : l'agent les
+lance après chaque modification et via la commande globale /audit -->
+
+## Architecture
+
+<!-- une ligne par module : rôle, point d'entrée — tenue à jour via la commande /archi -->
