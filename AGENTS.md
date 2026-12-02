@@ -1,7 +1,7 @@
 # AGENTS.md — StarHubFR (fork de StarHubTH)
 
 > **LIRE OBLIGATOIREMENT avant toute modification de ce projet.**
-> **Source unique** des consignes pour tous agents : `CLAUDE.md` l'importe (`@AGENTS.md`), garde seulement le propre à Claude Code. Procédures → skills (`.claude/skills/`, copiés dans `.agents/skills/`) ; détail et pourquoi des règles → `docs/agents/` (index `docs/agents/README.md`, renvoi dans chaque section).
+> **Source unique** des consignes pour tous agents : `CLAUDE.md` l'importe (`@AGENTS.md`), garde seulement le propre à Claude Code. Procédures → skills (`.agents/skills/`, versionnés ; `.claude/skills` en est un lien local, `ln -s ../.agents/skills .claude/skills` après un clone) ; détail et pourquoi des règles → `docs/agents/` (index `docs/agents/README.md`, renvoi dans chaque section).
 
 ---
 
@@ -187,7 +187,7 @@ Contexte global, valable pour tous les projets de David :
 Noms des skills : OpenCode les lit dans `~/.agents/skills`. Claude Code les voit dans `~/.claude/skills`, sauf `brainstorming`, `writing-plans`, `test-driven-development` et `systematic-debugging`, qu'il appelle `superpowers:<nom>`. « Claude Code seul » marque un skill de plugin absent d'OpenCode. Les règles de ce fichier priment sur celles d'un skill.
 
 - Méthode : `brainstorming` avant une fonction nouvelle, `writing-plans` avant un chantier en plusieurs étapes, `systematic-debugging` avant de corriger un bug, `test-driven-development` pour le code couvert par des tests.
-- Skills du dépôt (`.claude/skills/`, copiés dans `.agents/skills/`) : `build-app` (vérifier un changement Swift, gate scindé), `localization` (ajouter ou modifier un texte affiché), `release` (couper une version), `audit-code` (audit du code fichier par fichier), `audit-ux` (audit ou refonte UX/UI), `caveman-learn` (réduire le coût en jetons d'un agent).
+- Skills du dépôt (`.agents/skills/`, lien local `.claude/skills`) : `build-app` (vérifier un changement Swift, gate scindé), `localization` (ajouter ou modifier un texte affiché), `release` (couper une version), `audit-code` (audit du code fichier par fichier), `audit-ux` (audit ou refonte UX/UI), `caveman-learn` (réduire le coût en jetons d'un agent), `check-sources` (cliquet des sources externes, `check_sources.py`).
 - `check-sources` : tout changement d'une source externe (API appelée, dump téléchargé, code repris), avec le cliquet `check_sources.py`.
 - `swift-expert` : ingénierie Swift (concurrence, SPM, tests).
 - `swiftui-design-skill` : esthétique des vues SwiftUI, dans les contraintes de la section 6.
