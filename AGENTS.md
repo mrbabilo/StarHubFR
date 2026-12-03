@@ -172,7 +172,7 @@ Boundaries: code/commits/PRs written normal.
 ## Mémoire agent
 
 - GitHub : compte `mrbabilo` ; clones locaux : `/Volumes/BABILODONNEES/GitHub` ; dépôt poussé : `github.com/mrbabilo/StarHubFR.git`.
-- Mémoire complète et préférences : page Notion « Mémoire agent — OpenCode (David) » — https://app.notion.com/p/4149fa0959e381cd944dfe54e3838b9d
+- Mémoire complète et préférences : coffre babilObrain (`Projets/StarHubTH.md`, `SavoirIA/`, préférences `Notion/preferences-de-travail-avec-lagent.md`)
 
 ## Skills à utiliser
 
