@@ -157,6 +157,12 @@
     "name": "Internationalization",
     "version": "0.8.0"
   },
+  "mod/key-list": {
+    "changelog_reviewed": "1.1.0",
+    "gitHubRepo": null,
+    "name": null,
+    "version": "1.1.0"
+  },
   "mod/keybind-radar": {
     "changelog_reviewed": "1.0.2",
     "gitHubRepo": null,
@@ -226,6 +232,12 @@
     "name": "SinZational Speedy Solutions",
     "version": "1.1.0"
   },
+  "mod/stardew-g-core": {
+    "changelog_reviewed": "1.5.0",
+    "gitHubRepo": null,
+    "name": null,
+    "version": "1.5.0"
+  },
   "mod/stardewoptimizer": {
     "changelog_reviewed": "3.0.3",
     "gitHubRepo": null,
@@ -282,6 +294,12 @@
     "pushed_at": "2026-11-25T20:21:51Z",
     "release": "v1.0.0",
     "released_at": "2026-10-04T16:29:22Z"
+  },
+  "mod/yet-another-mod-menu": {
+    "changelog_reviewed": "1.2.0",
+    "gitHubRepo": null,
+    "name": null,
+    "version": "1.2.0"
   },
   "nexus/api-v1": {
     "bytes": 53,

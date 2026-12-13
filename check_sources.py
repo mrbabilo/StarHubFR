@@ -819,6 +819,51 @@ SOURCES = [
              "menus et du Bind vit là",
      "used_by": "docs/SOURCES.md §6"},
 
+    {"key": "mod/key-list", "kind": "smapi-mod", "probe": probe_smapi_mod,
+     "nexusId": 56754,
+     "role": "panneau de raccourcis en jeu (« Key List - Quickly look up "
+             "keyboard shortcuts », toantraned, 1.1.0, paru le 2026-12-10) : "
+             "raccourcis vanilla et des mods installés, description, mod "
+             "d'origine, recherche et filtre, doublons — cinquième du genre "
+             "après Keybind Radar, hotkey hub, Keybind Sheet et MLD's Keybind, "
+             "recouvre l'axe C4. Absent du parc (UniqueID non relevé) ; page "
+             "Nexus lue à l'inscription, aucun journal publié, non décompilé",
+     "used_by": "docs/SOURCES.md §5"},
+
+    {"key": "mod/yet-another-mod-menu", "kind": "smapi-mod", "probe": probe_smapi_mod,
+     "nexusId": 56735, "uniqueId": "Creeperkatze.YetAnotherModMenu",
+     "role": "liste des mods installés en jeu (Creeperkatze, 1.2.0, paru le "
+             "2026-12-10, mis à jour le 2026-12-13 ; étiqueté « AI Assisted » "
+             "sur Nexus, GMCM optionnel, UpdateKeys Nexus et CurseForge) : "
+             "détails et liens de chaque mod, configuration, mises à jour "
+             "disponibles — recouvre notre liste de mods et l'axe C4 côté jeu. "
+             "D'après son journal (1.0.0 → 1.2.0) : trie par nom, auteur ou "
+             "date d'installation, groupe les mods par dossier, distingue "
+             "mods C# et packs avec leur framework hôte, et télécharge puis "
+             "garde les icônes des mods (revérifiées une fois par semaine). "
+             "En pause sur le parc (`.Yet Another Mod Menu`, posé le "
+             "2026-12-13) ; page, manifeste et journal Nexus lus à "
+             "l'inscription, non décompilé",
+     "used_by": "docs/SOURCES.md §5"},
+
+    {"key": "mod/stardew-g-core", "kind": "smapi-mod", "probe": probe_smapi_mod,
+     "nexusId": 56699, "uniqueId": "K4rthus.StardewGCore",
+     "role": "boîte à outils de triche en jeu, touche F7 (K4rthus, 1.5.0, paru "
+             "le 2026-12-09, mis à jour le 2026-12-13) : d'après son journal "
+             "1.5.0, générateur d'objets (variantes aromatisées, sorties de "
+             "machines), page Machines, recherche d'un objet dans tous les "
+             "coffres et tri des coffres — à côté de notre catalogue d'objets "
+             "et de notre lecture des coffres (B6), sans rapport avec eux ; "
+             "même terrain que Control Panel (actif) et CJB Cheats Menu (en "
+             "pause). Mods compagnons déclarés dans son journal : G Squad "
+             "(Nexus 56913) et Outfit Perks (Nexus 56718), pages d'extension "
+             "de son menu. Dépôt GitHub déclaré dans ses UpdateKeys "
+             "(Karthus3560/stardew-g-core, sans licence, en retard sur Nexus). "
+             "En pause sur le parc (`.StardewGCore`, posé le 2026-12-13) ; "
+             "page, manifeste et journal Nexus lus à l'inscription, non "
+             "décompilé",
+     "used_by": "docs/SOURCES.md §5"},
+
     # — Local —
     {"key": "constantes-figées", "kind": "local", "probe": probe_pinned_constants,
      "role": "les versions et URL codées en dur dans les sources",
