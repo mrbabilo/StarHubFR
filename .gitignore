@@ -86,3 +86,10 @@ StardewValley.Icon.*
 
 # brouillons de mods lourds (restent sur disque, hors git)
 mods-tests/
+
+# Graphe de code local (graphify) — 73 Mo régénérés, jamais versionné ;
+# rafraîchi par les hooks git (graphify hook install)
+graphify-out/
+# Ligne merge-driver graphify posée par `graphify hook install` — locale :
+# le driver ne se déclenche que sur graph.json, qui reste gitigné
+.gitattributes

@@ -18,6 +18,7 @@
 - `docs/SOURCES.md` — obligatoire avant client réseau ou parseur de format externe.
 - `docs/REFACTORING.md` — plan refacto ViewModel (§5.1) ; état en retard : `git log`.
 - `docs/archive/kilo-plans/` — pourquoi des choix, jamais consigne. `docs/superpowers/` — specs récentes, gitignorées.
+- `graphify-out/graph.json` — graphe de code local (graphify, gitignoré) : « où est X / qui appelle Y / comment Z s'enchaîne » → `graphify def|callers|callees|chain|outline` d'abord, grep ensuite ; rafraîchi par les hooks git (`graphify --update` si fichier plus vieux que `graph.json`).
 - Texte complet : `docs/agents/README.md`.
 
 ---
