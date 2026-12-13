@@ -1,0 +1,13 @@
+# Analyse des sources du projet uniquement — les 263 .swift de .build/ et les
+# artefacts sont exclus (première passe sans config : 19 339 violations, dont
+# l'essentiel venaient de .build).
+included:
+  - StarHubTH
+  - Tests
+  - Package.swift
+excluded:
+  - .build
+
+line_length:
+  warning: 120
+  error: 160
