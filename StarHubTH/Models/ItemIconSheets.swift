@@ -24,11 +24,25 @@ struct ItemIcon: Sendable, Equatable {
     }
 }
 
-/// Les planches d'icônes du jeu, chargées une fois avec le catalogue (hors du
-/// fil principal) puis découpées à la demande. Type pur : aucune donnée du
-/// jeu écrite ni dans une partie ni sur disque.
+/// Les planches d'icônes du jeu, lues à la demande (`ItemIconMemory`, partagée
+/// par toutes les parties du processus) puis découpées. Aucune donnée du jeu
+/// écrite ni dans une partie ni sur disque.
 struct ItemIconSheets: Sendable {
-    let sheets: [String: XnbTexture]
+    private let lookup: @Sendable (String) -> XnbTexture?
+
+    /// Des planches données d'avance (tests).
+    init(sheets: [String: XnbTexture]) {
+        lookup = { sheets[$0] }
+    }
+
+    /// Les planches du dossier `Content`, lues à la première demande.
+    /// `catalog.modTextures` : les PNG des packs pour les planches que le jeu n'a pas.
+    init(gameContent: URL, catalog: GameCatalog, memory: ItemIconMemory = .forApp) {
+        let modTextures = catalog.modTextures
+        lookup = { memory.sheet(named: $0, gameContent: gameContent, modTextures: modTextures) }
+    }
+
+    func sheet(named name: String) -> XnbTexture? { lookup(name) }
 
     /// Planches par défaut du jeu (mesure C0) : objets et gros objets.
     private static let defaultObjectName = "Maps/springobjects"
@@ -71,7 +85,7 @@ struct ItemIconSheets: Sendable {
         guard let entry = catalog.entry(for: item) else { return nil }
         let isBig = item.isBigCraftable
         let name = Self.sheetName(for: entry, bigCraftable: isBig)
-        guard let sheet = sheets[name] else { return nil }
+        guard let sheet = lookup(name) else { return nil }
         // Une planche incohérente n'est jamais découpée : la lecture de ses
         // rangées en place planterait.
         guard sheet.rgba.count == sheet.width * sheet.height * 4 else { return nil }
@@ -114,41 +128,5 @@ struct ItemIconSheets: Sendable {
         let y = index / columns * tileHeight
         guard y + tileHeight <= sheetHeight else { return nil }
         return (x, y)
-    }
-
-    /// Lit dans le dossier `Content` du jeu chaque planche distincte demandée
-    /// par les entrées du catalogue, plus les deux planches par défaut. Une
-    /// planche que le jeu n'a pas vient du PNG qu'un pack a `Load`
-    /// (`modTextures`, B6-D3) — le jeu l'emporte : un mod qui retexture
-    /// `Maps/springobjects` ne remplace pas la planche du jeu. Une planche
-    /// absente des deux ou illisible (format refusé, PNG corrompu ou
-    /// démesuré, `Texture` d'un mod non installé) est simplement omise : ses
-    /// objets resteront sans icône. Sans fil imposé — à appeler hors du fil
-    /// principal, comme le catalogue.
-    static func load(gameContent: URL, catalog: GameCatalog) -> ItemIconSheets {
-        var names: Set<String> = [defaultObjectName, defaultBigCraftableName]
-        for entry in catalog.objects.values {
-            names.insert(sheetName(for: entry, bigCraftable: false))
-        }
-        for entry in catalog.bigCraftables.values {
-            names.insert(sheetName(for: entry, bigCraftable: true))
-        }
-        var sheets: [String: XnbTexture] = [:]
-        for name in names {
-            let url = gameContent.appendingPathComponent(name + ".xnb")
-            guard let data = FileManager.default.contents(atPath: url.path) else {
-                // Absente de `Content` seulement : le PNG du pack qui l'a
-                // chargée, omis sans erreur s'il est illisible ou démesuré.
-                if let png = catalog.modTextures[ContentPatcherObjects.assetKey(name)],
-                   let sheet = PngTexture.read(png) {
-                    sheets[name] = sheet
-                }
-                continue
-            }
-            // Une planche en format refusé est omise, sans stopper les
-            // autres — le PNG d'un mod ne la remplace pas.
-            do { sheets[name] = try XnbTexture.read(data) } catch { continue }
-        }
-        return ItemIconSheets(sheets: sheets)
     }
 }

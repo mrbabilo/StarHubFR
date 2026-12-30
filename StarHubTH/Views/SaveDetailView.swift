@@ -73,9 +73,12 @@ struct SaveDetailView: View {
             // ViewModel depuis le fil de fond (ModItem est Sendable).
             let mods = viewModel.mods
             let modsRoot = GameCatalog.modsFolder(gameDir: gameDir)?.path
-            await session.loadCatalog({ GameCatalog.load(gameDir: gameDir, appLanguage: appLanguage) },
-                                      icons: { catalog in
-                GameCatalog.contentFolder(gameDir: gameDir).map { ItemIconSheets.load(gameContent: $0, catalog: catalog) }
+            await session.loadCatalog({
+                ItemIconMemory.forApp.catalog(gameDir: gameDir, language: appLanguage) {
+                    GameCatalog.load(gameDir: gameDir, appLanguage: appLanguage)
+                }
+            }, icons: { catalog in
+                GameCatalog.contentFolder(gameDir: gameDir).map { ItemIconSheets(gameContent: $0, catalog: catalog) }
                     ?? ItemIconSheets(sheets: [:])
             }, mods: {
                 guard let modsRoot else { return ContentPatcherObjects() }

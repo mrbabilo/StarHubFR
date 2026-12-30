@@ -325,6 +325,7 @@ let package = Package(
                 "Models/XnbTexture.swift",
                 "Models/PngTexture.swift",
                 "Models/ItemIconSheets.swift",
+                "Models/ItemIconMemory.swift",
                 "Models/ContentPatcherObjects.swift",
                 "Models/ModObjectsMemory.swift",
                 "Models/GlossaryBuilder.swift",

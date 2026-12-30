@@ -32,16 +32,18 @@ import Testing
         print("MESURE mods \(modsTime) : \(game.objects.count - base.objects.count) objets, "
               + "\(game.bigCraftables.count - base.bigCraftables.count) gros objets ajoutés")
         var sheets = ItemIconSheets(sheets: [:])
-        let sheetsTime = clock.measure { sheets = ItemIconSheets.load(gameContent: content, catalog: game) }
+        sheets = ItemIconSheets(gameContent: content, catalog: game, memory: ItemIconMemory())
 
         let document = try SaveDocument(contentsOf: saveURL)
         let slots = (document.inventory() ?? []) + document.chests().flatMap(\.items)
+        // Planches lues à la demande : le temps est celui de toutes les icônes de la partie.
+        let sheetsTime = clock.measure { for item in slots { _ = sheets.icon(for: item, in: game) } }
         var buckets: [String: [String]] = [:]
         for item in slots where item.isObject || !item.name.isEmpty {
             let reason: String
             if let entry = game.entry(for: item) {
                 let sheet = ItemIconSheets.sheetName(for: entry, bigCraftable: item.isBigCraftable)
-                if sheets.sheets[sheet] == nil { reason = "planche absente ou illisible : \(sheet)" }
+                if sheets.sheet(named: sheet) == nil { reason = "planche absente ou illisible : \(sheet)" }
                 else if sheets.icon(for: item, in: game) == nil { reason = "hors planche : \(sheet)" }
                 else { reason = "OK" }
             } else if !item.isObject && !item.isBigCraftable {
@@ -51,7 +53,7 @@ import Testing
             }
             buckets[reason, default: []].append("\(item.itemId) \(item.name)")
         }
-        print("MESURE catalogue \(catalogTime), planches \(sheetsTime) (\(sheets.sheets.count) planches), \(slots.count) cases")
+        print("MESURE catalogue \(catalogTime), planches \(sheetsTime), \(slots.count) cases")
         for (reason, items) in buckets.sorted(by: { $0.value.count > $1.value.count }) {
             print("MESURE \(items.count) × \(reason) — ex. \(Array(Set(items)).sorted().prefix(12).joined(separator: " | "))")
         }

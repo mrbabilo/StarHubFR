@@ -123,7 +123,7 @@ struct ItemIconSheetsTests {
             .appendingPathComponent(UUID().uuidString).appendingPathComponent("Content")
         try FileManager.default.createDirectory(at: content, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: content.deletingLastPathComponent()) }
-        let sheets = ItemIconSheets.load(gameContent: content, catalog: catalog)
+        let sheets = ItemIconSheets(gameContent: content, catalog: catalog, memory: ItemIconMemory())
         guard let icon = sheets.icon(for: GameCatalogTests.item("A"), in: catalog) else {
             Issue.record("icône du mod manquante")
             return
@@ -159,9 +159,9 @@ struct ItemIconSheetsTests {
         let catalog = GameCatalog.build(objects: GameCatalogTests.table([]),
                                         bigCraftables: GameCatalogTests.table([]),
                                         language: "fr") { _ in nil }.merging(mods)
-        let sheets = ItemIconSheets.load(gameContent: content, catalog: catalog)
+        let sheets = ItemIconSheets(gameContent: content, catalog: catalog, memory: ItemIconMemory())
         // Pixels du `.xnb` (7 partout), pas ceux du PNG positionnel (0, 1, 2…).
-        #expect(sheets.sheets["Maps/springobjects"]?.rgba == pixels)
+        #expect(sheets.sheet(named: "Maps/springobjects")?.rgba == pixels)
     }
 
     @Test func anOutOfRangeIndexGivesNoIcon() {
@@ -218,7 +218,7 @@ struct ItemIconSheetsTests {
     func theInstalledGameHasAnIconForEveryVanillaItem() throws {
         guard let content = XnbGameDataTests.content else { return }
         let catalog = try GameCatalog.load(gameContent: content, language: "fr").get()
-        let sheets = ItemIconSheets.load(gameContent: content, catalog: catalog)
+        let sheets = ItemIconSheets(gameContent: content, catalog: catalog, memory: ItemIconMemory())
         // Chaque entrée des deux tables a son icône — compté depuis le
         // catalogue, pas figé (mesuré 807 + 182 sur le jeu 1.6.15).
         let objects = catalog.objects.values.filter {
