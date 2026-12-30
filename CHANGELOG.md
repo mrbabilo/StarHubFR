@@ -15,9 +15,11 @@ where the exact log format was verified.
 ### Added
 
 - Save editor: item quality (normal, silver, gold, iridium) shown and editable for objects in the backpack and in chests.
+- Save editor: preserved items (jams, wines, dried herbs) can now be edited like other objects and show their tinted icon; a line announces that mod items are loading.
 
 ### Fixed
 
+- Save editor: icons of mod items no longer stay missing when the editor is opened before the mod list has finished loading.
 - Leaving a save with unsaved changes (another sidebar page, Back or Forward) now asks before discarding them; it used to drop them silently.
 
 ### Changed
