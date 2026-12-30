@@ -72,7 +72,7 @@ The StarHubFR probe, a small SMAPI mod installed at your request, measures the g
 *   **Content for another mod lands in the right place** — a file meant for a framework (an *ItemBags* bag, say) goes into its host mod, with the path shown and any existing file backed up first.
 *   **Enable without moving files** — one mod, a selection (click, ⌘, ⇧, ⌘A, then Space) or all at once. Mods shipped with SMAPI stay enabled.
 *   **Trash a selection** — one batch, restorable at once; the confirmation names the active mods that depend on it. Refused while the game is running.
-*   **Profiles** — several sets of mods, one click to switch. See what a profile would change before activating it; a badge flags a profile half-applied or interrupted, with its fix.
+*   **Profiles** — several sets of mods, one click to switch. Profiles appear in a sortable table (mods, issues, configs, translation); see what a profile would change before activating it. A warning triangle flags a profile half-applied or interrupted: its menu names the problem and offers the fix.
 *   **Go back to an earlier state** — every bulk toggle, search or benchmark leaves a snapshot; one click puts your mods back as they were.
 *   **Your own groups** — "Group by" your groups or by category: collapsible headers, "Put in group" on a row or a selection, a whole group enabled or paused in one go. A profile describes a state, a group an arrangement.
 *   **A list that sorts** — categories inferred from the manifest, filters (configurable, "set aside", uncategorised…), sorting by name, author, endorsements or oldest update; All, Enabled, Disabled, **Problems** and **Updates** scopes.
@@ -122,7 +122,7 @@ Each mod page has a **Translation** tab that shows the real state of its French 
 ### ⚙️ Configuration and backups
 
 *   **Config editor** — a searchable tree of typed settings, or raw JSON validated live; dropdowns show the mod's own labels, translated. When a mod describes itself to the in-game menu (GMCM or Modern Config Menu), the editor follows that menu: same names, same sections, same order, the help under each setting, and it remembers them while the mod is paused. API keys and passwords stay masked.
-*   **Mod backups** — before every overwrite, plus your `config.json` and `fr.json`, and the files an update took away. Configs are grouped by mod and compared before restoring; deleting one moves it to the Mac Trash.
+*   **Mod backups** — before every overwrite, plus your `config.json` and `fr.json`, and the files an update took away. Backups, quarantine and recoverable files appear in sortable macOS tables with context menus; configs are grouped by mod or by date and compared before restoring; deleting one moves it to the Mac Trash.
 *   **Maintenance** — what StarHubFR takes up on disk, and "Free up space" in one step (keep 1, 3 or 5 backups per mod).
 *   **Saves** — details, copy, deletion, and editing money or character stats; with PureBinarySave, your edit is the one the game loads.
 *   **What your mods leave in your saves** — counted before pausing a mod; "Enable these mods" brings back the ones a save uses, and "Clean up…" removes data from mods that are gone, after a backup.
@@ -223,6 +223,10 @@ StarHubFR is released under the [MIT License](LICENSE): fork it, change it, impr
 ### Acknowledgements
 
 StarHubFR builds on the work of many projects. The full list — APIs queried, files read, code reused, and the state of each — is kept up to date in [`docs/SOURCES.md`](docs/SOURCES.md).
+
+**Contributions**
+
+*   [**JordanQD**](https://github.com/JordanQD) — the move to native macOS controls: sortable tables for profiles, backups, quarantine and recoverable files (#10), grouped forms for the config editor and the save editor (#11), drawn from the [StarHub](https://github.com/JordanQD/StarHub) fork (MIT).
 
 **The game**
 

@@ -68,7 +68,7 @@ A **profile** describes a **state**: which mods are enabled. A **group** describ
 
 **See before activating.** A profile's **Mods** column (or **Preview…** in its menu) shows what activating it would do: folders to enable, to pause, conflicts it would make active. Nothing is renamed. The **Configs** column lists the stored configurations and compares them with the active profile.
 
-**A profile that went wrong says so.** An orange badge on its row reads "Activation interrupted", "Half applied" or "Configs not rewritten", with the button that fixes it.
+**A profile that went wrong says so.** An orange triangle sits next to its name; hover it to read the problem ("Activation interrupted", "Half applied" or "Configs not rewritten"), click it to open the menu that offers the fix. The same fix tops the row's right-click menu.
 
 **Groups.** In **Mod Management**, "Group by" your groups or by category. A group folds, enables or pauses in one gesture; "Put in group" places a row or a selection into a group.
 
