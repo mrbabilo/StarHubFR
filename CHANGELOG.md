@@ -16,6 +16,10 @@ where the exact log format was verified.
 
 - Save editor: item quality (normal, silver, gold, iridium) shown and editable for objects in the backpack and in chests.
 
+### Fixed
+
+- Leaving a save with unsaved changes (another sidebar page, Back or Forward) now asks before discarding them; it used to drop them silently.
+
 ### Changed
 
 - Performance overlap warnings: UltraSmooth and Stardropium now share 23 patched methods instead of 21 (crafting ingredient check and collision test), measured on UltraSmooth 2.9.23, Radiance 2.5.2 and Stardropium 0.4.0.
