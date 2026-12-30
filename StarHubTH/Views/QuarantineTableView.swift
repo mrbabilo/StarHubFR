@@ -19,7 +19,7 @@ struct QuarantineTableView: View {
     let onReveal: (ModTrash.QuarantineEntry) -> Void
 
     var body: some View {
-        let byId = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
+        let byId = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         Table(rows, selection: $selection, sortOrder: $sortOrder) {
             TableColumn(localization.L(L10n.Mods.tableName), value: \.name) { row in

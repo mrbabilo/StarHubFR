@@ -214,7 +214,7 @@ struct ModInstallBackupsView: View {
     private var backupTable: some View {
         let shown = groups
         let autoExpand = !search.trimmingCharacters(in: .whitespaces).isEmpty && shown.count == 1
-        let backupById = Dictionary(uniqueKeysWithValues: backups.map { ("backup:\($0.id.uuidString)", $0) })
+        let backupById = Dictionary(backups.map { ("backup:\($0.id.uuidString)", $0) }, uniquingKeysWith: { first, _ in first })
 
         return Table(of: InstallBackupTableRow.self, selection: $selection, sortOrder: $sortOrder) {
             TableColumn(localization.L(L10n.Mods.tableName), value: \.sortName) { row in

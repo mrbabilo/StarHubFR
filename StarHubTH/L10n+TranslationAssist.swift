@@ -19,6 +19,5 @@ extension LocalizationStore {
 /// des Fichiers récupérables qu'elle pose.
 extension L10n.Recovery {
     static let openFromDetail = "recovery_open_from_detail"
-    static let filteredOn = "recovery_filtered_on"
     static let showAll = "recovery_show_all"
 }

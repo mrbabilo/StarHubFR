@@ -6,5 +6,4 @@ extension L10n.Profiles {
     static let configCompareActive = "profiles_config_compare_active"
     static let configOrphanRow = "profiles_config_orphan_row"
     static let configCompareUnmanaged = "profiles_config_compare_unmanaged"
-    static let configColumnHelp = "profiles_config_column_help"
 }

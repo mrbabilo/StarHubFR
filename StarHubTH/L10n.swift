@@ -248,7 +248,6 @@ enum L10n {
         static let filterAll            = "saves_filter_all"
         static let filterTag            = "saves_filter_tag"
         static let avatarSection        = "saves_avatar_section"
-        static let avatarPreset         = "saves_avatar_preset"
         static let avatarPickFile       = "saves_avatar_pick_file"
         static let avatarReset          = "saves_avatar_reset"
         static let avatarPanelTitle     = "saves_avatar_panel_title"
@@ -271,7 +270,6 @@ enum L10n {
         static let listViewHint         = "saves_list_view_hint"
         static let gridViewHint         = "saves_grid_view_hint"
         static let searchPlaceholder    = "saves_search_placeholder"
-        static let colDay               = "saves_col_day"
         static let reloadHint           = "saves_reload_hint"
         static let expandHint           = "saves_expand_hint"
         static let clearSlotHint        = "saves_clear_slot_hint"
@@ -892,7 +890,6 @@ enum L10n {
         static let headerCount               = "mod_config_backups_header_count"
         static let title                     = "mod_config_backups_title"
         static let createBackup              = "mod_config_backups_create"
-        static let creatingBackup            = "mod_config_backups_creating"
         static let backupFailed              = "mod_config_backups_failed"
         static let restoreBackup             = "mod_config_backups_restore"
         static let backupRestored            = "mod_config_backups_restored"
@@ -1443,9 +1440,6 @@ enum L10n {
     enum Quarantine {
         /// Tuiles du dernier rapport (audit UX 2026-10-02).
         static let tileQuarantined      = "quarantine_tile_quarantined"
-        static let tileDuplicates       = "quarantine_tile_duplicates"
-        static let tileReview           = "quarantine_tile_review"
-        static let tileHint             = "quarantine_tile_hint"
         static let subtitleShort        = "quarantine_subtitle_short"
         static let title                = "quarantine_title"
         static let subtitle             = "quarantine_subtitle"
@@ -1454,14 +1448,12 @@ enum L10n {
         static let emptyConfirmTitle    = "quarantine_empty_confirm_title"
         static let emptyConfirmMessage  = "quarantine_empty_confirm_message"
         static let emptied              = "quarantine_emptied"
-        static let lastRepair           = "quarantine_last_repair"
         static let itemsQuarantined     = "quarantine_items_quarantined"
         static let duplicatesFound      = "quarantine_duplicates_found"
         static let noQuarantine         = "quarantine_no_quarantine"
         static let rescan               = "quarantine_rescan"
         static let andNMore             = "quarantine_and_n_more"
         static let reviewTitle          = "quarantine_review_title"
-        static let reviewNote           = "quarantine_review_note"
     }
 
     // MARK: - Settings
@@ -1858,7 +1850,6 @@ enum L10n {
         static let importBlacklistedConfirm = "profiles_import_blacklisted_confirm"
         static let importBlacklistedConfirmAction = "profiles_import_blacklisted_confirm_action"
         static let copyNameFormat       = "profiles_copy_name_format"
-        static let issuesBadge          = "profiles_issues_badge"
         static let configStored         = "profiles_config_stored"
         static let configOrphans        = "profiles_config_orphans"
         static let diagnosticTitle      = "profiles_diagnostic_title"
@@ -1874,9 +1865,6 @@ enum L10n {
         static let missingUnknown       = "profiles_missing_unknown"
         static let applyingMoving       = "profiles_applying_moving"
         static let applyingScanning     = "profiles_applying_scanning"
-        static let frBadge              = "profiles_fr_badge"
-        static let frBadgeDone          = "profiles_fr_badge_done"
-        static let frBadgeHint          = "profiles_fr_badge_hint"
         static let sectionTranslation   = "profiles_section_translation"
         static let translationNote      = "profiles_translation_note"
         static let translationSummary   = "profiles_translation_summary"
@@ -2089,11 +2077,6 @@ enum L10n {
         static let skipMod              = "mod_install_skip"
         static let manageBackups = "mod_install_manage_backups", manageBackupsShort = "mod_install_manage_backups_short"
         static let backupsSearch        = "mod_install_backups_search"
-        static let backupsSort          = "mod_install_backups_sort"
-        static let sortRecent           = "mod_install_sort_recent"
-        static let sortNameAsc          = "mod_install_sort_name_asc"
-        static let sortNameDesc         = "mod_install_sort_name_desc"
-        static let sortCount            = "mod_install_sort_count"
         static let backupsGroupSummary  = "mod_install_backups_group_summary"
         static let backupsGroupSingle   = "mod_install_backups_group_single"
         static let backupsNoMatch       = "mod_install_backups_no_match"
@@ -2168,7 +2151,6 @@ enum L10n {
         // Le panneau de compte rendu de restauration (T9 H-T6) : rendu en
         // lignes étiquetées, hors de l'alerte qui ne pouvait porter qu'un
         // paragraphe.
-        static let labelFolder          = "mod_install_label_folder"
         static let labelFilesWritten    = "mod_install_label_files_written"
         static let labelKeptVersions    = "mod_install_label_kept_versions"
         /// Libellés courts du badge d'atterrissage — distincts des phrases

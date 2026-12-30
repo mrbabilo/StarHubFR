@@ -26,7 +26,7 @@ struct ModProfilesTable: View {
     let contextActions: (ProfileTableEntry) -> AnyView
 
     var body: some View {
-        let byId = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
+        let byId = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         Table(entries, selection: $selection, sortOrder: $sortOrder) {
             TableColumn(localization.L(L10n.Mods.tableEnabled), value: \.activeRank) { row in

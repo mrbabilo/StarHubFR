@@ -598,7 +598,6 @@
 "mod_config_backups_cancel" = "Cancel";
 "mod_config_backups_cleanup_complete" = "%d old backup(s) removed (older than 30 days, keeping at least the 5 most recent).";
 "mod_config_backups_create" = "Create Backup";
-"mod_config_backups_creating" = "Creating backup…";
 "mod_config_backups_delete" = "Move to Trash";
 "mod_config_backups_delete_confirm" = "Move this backup to the Mac's Trash? Its files can be recovered until the Trash is emptied, but it leaves this list.";
 "mod_config_backups_delete_failed" = "Delete failed: %@";
@@ -654,7 +653,6 @@
 "mod_install_backups_mods_count" = "%1$lld mods · %2$lld backups";
 "mod_install_backups_no_match" = "No backup matches “%@”.";
 "mod_install_backups_search" = "Search a mod, folder, author or version";
-"mod_install_backups_sort" = "Sort";
 "mod_install_button" = "Install mods";
 "mod_install_cancel" = "Cancel";
 "mod_install_expected_missing" = "This archive does not provide the dependency you asked for: %@. The newest file of a page is not always the right one.";
@@ -721,7 +719,6 @@
 "mod_install_invalid_structure" = "This archive doesn't contain a valid mod structure (missing manifest.json).";
 "mod_install_label_author" = "Author";
 "mod_install_label_files_written" = "Files written";
-"mod_install_label_folder" = "Folder";
 "mod_install_label_kept_versions" = "Kept versions";
 "mod_install_label_name" = "Name";
 "mod_install_label_unique_id" = "Unique ID";
@@ -757,10 +754,6 @@
 "mod_install_reveal_in_finder" = "Show in Finder";
 "mod_install_selected" = "%d selected";
 "mod_install_skip" = "Skip this mod";
-"mod_install_sort_count" = "Most backups";
-"mod_install_sort_name_asc" = "Name A→Z";
-"mod_install_sort_name_desc" = "Name Z→A";
-"mod_install_sort_recent" = "Most recent";
 "mod_install_success" = "Mod installed successfully";
 "mod_install_title" = "Install Mod";
 "mod_install_too_many_mods" = "This archive contains too many mods to install at once.";
@@ -1334,9 +1327,6 @@
 "profiles_dependency_not_installed" = "Not installed";
 "profiles_diagnostic_title" = "Diagnostic of “%@”";
 "profiles_duplicate" = "Duplicate";
-"profiles_fr_badge" = "FR %1$d%% · %2$lld to translate";
-"profiles_fr_badge_done" = "FR %d%%";
-"profiles_fr_badge_hint" = "%1$lld translatable mods in this profile, %2$lld fully translated. Click to see what's left.";
 "profiles_import_blacklisted" = "Import set-aside";
 "profiles_import_blacklisted_confirm" = "These mods are marked to set aside, and \"%@\" is the active profile: importing will add them to the profile and enable them on disk, overriding the set-aside mark.";
 "profiles_import_blacklisted_confirm_action" = "Import and enable anyway";
@@ -1351,7 +1341,6 @@
 "profiles_import_favorites_none" = "No mod is starred yet. Star them from the mod list, then import them here.";
 "profiles_import_favorites_nothing_new" = "Every starred mod is already in “%@”.";
 "profiles_import_favorites_unresolved" = "%d could not be added — no identifier in their manifest, or no longer installed: %@";
-"profiles_issues_badge" = "%lld issues";
 "profiles_manage_mods" = "Manage Mods";
 "profiles_missing_bundled" = "Comes with SMAPI";
 "profiles_missing_note" = "This profile asks for mods that are no longer installed. The game will start without them — and a missing framework breaks every mod that depends on it.";
@@ -1383,16 +1372,10 @@
 "quarantine_empty_confirm_message" = "This moves all _Trash_ folders to the Mac Trash. You can still recover them from Trash until it is emptied.";
 "quarantine_empty_confirm_title" = "Move quarantined items to Trash?";
 "quarantine_empty_trash" = "Empty to Mac Trash";
-"quarantine_entry_removed" = "Set aside: %@";
-"quarantine_entry_still_in_mods" = "The mod itself is still in Mods/ — only this content was set aside.";
 "quarantine_items_quarantined" = "%lld item(s) quarantined";
-"quarantine_last_repair" = "Last repair run";
 "quarantine_no_quarantine" = "No quarantine folder exists yet.";
-"quarantine_on_disk_note" = "Set aside by an earlier repair. Open the folder to check, or empty it to the Mac Trash.";
-"quarantine_on_disk_title" = "Quarantined on disk";
 "quarantine_open_folder" = "Open Quarantine Folder";
 "quarantine_rescan" = "Re-run Analysis";
-"quarantine_review_note" = "These folders inside Mods/ contain no manifest.json: the app cannot list them as mods. They were not moved.";
 "quarantine_review_title" = "Folders without a manifest — left in place";
 "quarantine_subtitle" = "Corrupt or junk folders moved here automatically during scans. Nothing is deleted — you can review or restore anytime.";
 "quarantine_title" = "Quarantine";
@@ -1422,7 +1405,6 @@
 "saves_auto_fetch" = "Save games are automatically fetched from your game folder.";
 "saves_avatar_panel_title" = "Select Profile Picture";
 "saves_avatar_pick_file" = "Pick Image";
-"saves_avatar_preset" = "Select Preset";
 "saves_avatar_preset_ant" = "Ant";
 "saves_avatar_preset_cat" = "Cat";
 "saves_avatar_preset_default" = "Default";
@@ -1445,7 +1427,6 @@
 "saves_character_name" = "Character Name";
 "saves_character_stats" = "Character Stats";
 "saves_clear_slot_hint" = "Clear this slot";
-"saves_col_day" = "In-game date";
 "saves_confirm_delete_backup" = "Delete this backup?";
 "saves_confirm_delete_backup_msg" = "It will be moved to the Trash and can be restored from there.";
 "saves_confirm_delete_save" = "Delete this save?";
@@ -2409,9 +2390,6 @@
 "health_tab_alerts" = "Alerts";
 "saves_header_summary" = "%lld farms · last played: %@ (%@)";
 "quarantine_tile_quarantined" = "Quarantined";
-"quarantine_tile_duplicates" = "Duplicates";
-"quarantine_tile_review" = "To review";
-"quarantine_tile_hint" = "Jump to this section of the report.";
 "backups_page_subtitle" = "Bring back a mod, a configuration or a file from before.";
 "mod_config_backups_header_count" = "%lld configuration backup(s)";
 "maintenance_header_total" = "StarHubFR uses %@ on this Mac.";
@@ -2798,7 +2776,6 @@
 "profiles_config_compare_active" = "Compare with active profile";
 "profiles_config_orphan_row" = "Mod uninstalled";
 "profiles_config_compare_unmanaged" = "This mod isn't managed per profile: its sheet, Management tab, turns tracking on.";
-"profiles_config_column_help" = "Opens the list of configs this profile keeps";
 "deps_fix_activate" = "Enable %@";
 "deps_fix_install" = "Install %@";
 "deps_fix_open_page" = "Nexus page for %@";
@@ -2827,7 +2804,6 @@
 "translation_assist_open_settings" = "Open translation settings";
 "translation_assist_save_first" = "Save or undo the change first: opening Settings closes the editor.";
 "recovery_open_from_detail" = "Show in Recoverable files";
-"recovery_filtered_on" = "Files from the “%@” folder only";
 "recovery_show_all" = "Show all";
 "archive_drop_hint" = "Drop to open the installer";
 "archive_drop_refused_install_open" = "An installation is open: drop the archive on its sheet.";

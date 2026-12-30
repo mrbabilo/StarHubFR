@@ -287,8 +287,12 @@ struct QuarantineView: View {
     // MARK: - Formatting & Actions
 
     private func localizedReason(for entry: ModTrash.QuarantineEntry) -> String {
-        if let firstKind = entry.kinds.first {
-            return firstKind.localizedLabel(localization.L)
+        // Tous les motifs distincts, dans l'ordre du rapport : l'ancienne vue
+        // les listait tous, une entrée peut en cumuler plusieurs.
+        var seen = Set<ModFolderRepairer.Item.Kind>()
+        let kinds = entry.kinds.filter { seen.insert($0).inserted }
+        if !kinds.isEmpty {
+            return kinds.map { $0.localizedLabel(localization.L) }.joined(separator: ", ")
         }
         if let inferred = Self.inferKind(from: entry) {
             return inferred.localizedLabel(localization.L)

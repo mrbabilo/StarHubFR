@@ -162,7 +162,7 @@ struct RecoverableFilesView: View {
 
     private var filesTable: some View {
         let rows = filteredRows
-        let byId = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
+        let byId = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         return Table(rows, selection: $selection) {
             TableColumn(localization.L(L10n.Mods.tableName)) { row in

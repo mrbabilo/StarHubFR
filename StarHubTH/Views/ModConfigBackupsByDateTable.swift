@@ -29,7 +29,7 @@ struct ModConfigBackupsByDateTable: View {
     }
 
     var body: some View {
-        let backupById = Dictionary(uniqueKeysWithValues: backups.map { ("b:\($0.id.uuidString)", $0) })
+        let backupById = Dictionary(backups.map { ("b:\($0.id.uuidString)", $0) }, uniquingKeysWith: { first, _ in first })
 
         Table(of: DateTableRow.self, selection: $selection) {
             TableColumn(localization.L(L10n.Mods.tableName)) { row in
