@@ -153,89 +153,101 @@ struct ModConfigEditorView: View {
             // en pleine partie. **379 des 462 mods à `config.json`** du parc
             // sont en pause : sans cette moitié, le bandeau crierait au loup
             // quatre fois sur cinq.
-            if vm.isGameRunning() && mod.isEnabled {
-                gameRunningBanner
-            }
             if selectedTab == 0 {
                 if configRows.isEmpty {
-                    VStack {
-                        Spacer()
-                        Text(localization.L(L10n.Settings.configNoSettingsFound))
-                            .foregroundColor(.secondary)
-                        Spacer()
+                    ContentUnavailableView {
+                        Label(localization.L(L10n.Settings.configNoSettingsFound), systemImage: "slider.horizontal.3")
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    ScrollViewReader { proxy in
-                    BackToTopScrollView(localization) {
-                        VStack(spacing: 20) {
-                            if schemaReading == .unreadable {
-                                schemaUnreadableBanner
+                    let filtered = filteredGroups
+                    if filtered.isEmpty && !searchText.isEmpty {
+                        ContentUnavailableView {
+                            Label(String(format: localization.L(L10n.Settings.configNoSettingsFoundFor), searchText),
+                                  systemImage: "magnifyingglass")
+                        } actions: {
+                            Button(localization.L(L10n.Discovery.clearSearch)) {
+                                searchText = ""
                             }
-
-                            let filtered = filteredGroups
-                            if filtered.isEmpty && !searchText.isEmpty {
-                                Text(String(format: localization.L(L10n.Settings.configNoSettingsFoundFor), searchText))
-                                    .foregroundColor(.secondary)
-                                    .padding()
-                            } else if hasSchema || configGroups.contains(where: { $0.section != nil }) {  // ou sections du menu en jeu
-                                // Le pack décrit ses options : ses sections
-                                // remplacent l'imbrication du JSON, qu'un
-                                // content pack n'a de toute façon pas (0 clé
-                                // imbriquée sur les 3900 décrites du parc).
-                                // Identité par section, jamais par rang : la
-                                // recherche fait varier le nombre de groupes,
-                                // et un rang réutiliserait la vue d'une
-                                // section pour une autre.
-                                ForEach(filtered, id: \.section) { group in
-                                    StandardSection(title: sectionTitle(of: group, among: filtered), icon: Self.sectionIcon) {
-                                        rowList(group.rows)
+                            .buttonStyle(.bordered)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        ScrollViewReader { proxy in
+                            Form {
+                                if vm.isGameRunning() && mod.isEnabled {
+                                    Section {
+                                        Label(localization.L(L10n.Settings.configGameRunning),
+                                              systemImage: "gamecontroller.fill")
+                                            .font(.callout)
+                                            .foregroundStyle(AppDesign.Color.warning)
                                     }
                                 }
-                            } else {
-                                let tree = buildTree(rows: filtered.flatMap(\.rows))
-                                let rootLeaves = tree.filter { $0.row != nil }
-                                let rootGroups = tree.filter { $0.row == nil }
-
-                                if !rootLeaves.isEmpty {
-                                    StandardSection(title: localization.L(L10n.Settings.settings), icon: Self.sectionIcon) {
-                                        rowList(rootLeaves.compactMap(\.row))
+                                if schemaReading == .unreadable {
+                                    Section {
+                                        Label(localization.L(L10n.Settings.configSchemaUnreadable),
+                                              systemImage: "exclamationmark.triangle.fill")
+                                            .font(.callout)
+                                            .foregroundStyle(AppDesign.Color.warning)
                                     }
                                 }
 
-                                ForEach(rootGroups) { groupNode in
-                                    StandardSection(title: groupNode.title, icon: Self.sectionIcon) {
-                                        renderNodeChildren(nodes: groupNode.children)
+                                if hasSchema || configGroups.contains(where: { $0.section != nil }) {
+                                    ForEach(filtered, id: \.section) { group in
+                                        Section(sectionTitle(of: group, among: filtered)) {
+                                            formRowList(group.rows)
+                                        }
+                                    }
+                                } else {
+                                    let tree = buildTree(rows: filtered.flatMap(\.rows))
+                                    let rootLeaves = tree.filter { $0.row != nil }
+                                    let rootGroups = tree.filter { $0.row == nil }
+
+                                    if !rootLeaves.isEmpty {
+                                        Section(localization.L(L10n.Settings.settings)) {
+                                            formRowList(rootLeaves.compactMap(\.row))
+                                        }
+                                    }
+
+                                    ForEach(rootGroups) { groupNode in
+                                        Section(groupNode.title) {
+                                            renderFormNodeChildren(nodes: groupNode.children)
+                                        }
                                     }
                                 }
+                            }
+                            .formStyle(.grouped)
+                            .scrollContentBackground(.hidden)
+                            .onChange(of: highlightedRowId, initial: true) { _, id in
+                                guard let id else { return }
+                                withAnimation { proxy.scrollTo(id, anchor: .center) }
                             }
                         }
-                        .padding(30)
-                    }
-                    .onChange(of: highlightedRowId, initial: true) { _, id in  // initial : posé avant le montage des rangées
-                        guard let id else { return }
-                        withAnimation { proxy.scrollTo(id, anchor: .center) }
-                    }
                     }
                 }
             } else {
-                VStack {
-                    StandardSection(title: localization.L(L10n.Settings.configRawJson),
-                                    icon: ("curlybraces", AppDesign.Color.secondary)) {
+                Form {
+                    Section {
                         CodeEditorView(text: $configText)
-                            .padding(8)
-                            .background(Color(nsColor: .textBackgroundColor))
-                            .cornerRadius(6)
-                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.12), lineWidth: 1))
-                            .frame(minHeight: 320)
+                            .frame(minHeight: 380)
                             .onChange(of: configText) { _, newValue in
                                 validateJson(newValue)
                                 if !isInvalidJson {
                                     parseToVisual()
                                 }
                             }
+                    } header: {
+                        Text(localization.L(L10n.Settings.configRawJson))
+                    } footer: {
+                        if isInvalidJson {
+                            Label(localization.L(L10n.Settings.configInvalidJson),
+                                  systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(AppDesign.Color.error)
+                        }
                     }
                 }
-                .padding(30)
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
             }
             
             Divider()
@@ -681,48 +693,32 @@ struct ModConfigEditorView: View {
     }
 
     @ViewBuilder
-    private func rowList(_ rows: [ConfigEditorModel.Row]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                renderItemRow(row: row)
-                    .id(row.id)
-                    .padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 6)
-                        .fill(AppDesign.Color.accent.opacity(row.id == highlightedRowId ? 0.12 : 0)))
-                if index < rows.count - 1 {
-                    Divider()
-                }
-            }
+    private func formRowList(_ rows: [ConfigEditorModel.Row]) -> some View {
+        ForEach(rows) { row in
+            renderItemRow(row: row)
+                .id(row.id)
+                .listRowBackground(
+                    row.id == highlightedRowId
+                        ? AppDesign.Color.accent.opacity(0.12)
+                        : nil
+                )
         }
     }
 
     @ViewBuilder
-    private func renderNodeChildren(nodes: [ConfigTreeNode]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(nodes.enumerated()), id: \.element.id) { index, node in
-                if let row = node.row {
-                    renderItemRow(row: row)
-                        .id(row.id)
-                        .padding(.vertical, 4)
-                        .background(RoundedRectangle(cornerRadius: 6)
-                            .fill(AppDesign.Color.accent.opacity(row.id == highlightedRowId ? 0.12 : 0)))
-                    if index < nodes.count - 1 {
-                        Divider()
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(node.title)
-                            .font(AppDesign.Font.caption(.bold))
-                            .foregroundColor(.secondary)
-                            .padding(.top, 12)
-                            .padding(.bottom, 4)
-
-                        AnyView(renderNodeChildren(nodes: node.children))
-                            .padding(.leading, 12)
-                    }
-                    if index < nodes.count - 1 {
-                        Divider()
-                    }
+    private func renderFormNodeChildren(nodes: [ConfigTreeNode]) -> some View {
+        ForEach(nodes) { node in
+            if let row = node.row {
+                renderItemRow(row: row)
+                    .id(row.id)
+                    .listRowBackground(
+                        row.id == highlightedRowId
+                            ? AppDesign.Color.accent.opacity(0.12)
+                            : nil
+                    )
+            } else {
+                DisclosureGroup(node.title) {
+                    AnyView(renderFormNodeChildren(nodes: node.children))
                 }
             }
         }
@@ -730,91 +726,62 @@ struct ModConfigEditorView: View {
 
     @ViewBuilder
     private func renderItemRow(row: ConfigEditorModel.Row) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(row.label)
-                        .font(AppDesign.Font.body)
-                        .foregroundColor(.primary)
-                    if row.defaultControl != nil {
-                        Text(localization.L(L10n.Settings.configModified))
-                            .font(AppDesign.Font.iconXS(.medium))
-                            .foregroundColor(.orange)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(Color.orange.opacity(0.12))
-                            .cornerRadius(3)
-                    }
-                }
-                // La description que le pack donne — 1926 rangées du parc en
-                // ont une. **Entière**, jamais tronquée : elle est souvent la
-                // seule chose qui explique à quoi sert le réglage.
-                // Mesuré sur le parc : 66 caractères de médiane, 172 au 90e
-                // centile, 554 au pire (`[CP] Dino Expanded`) ; 158 dépassent
-                // deux lignes, une seule dépasse cinq. Les 32 descriptions qui
-                // portent un retour à la ligne le gardent.
-                if let description = row.description {
-                    Text(description)
-                        .font(AppDesign.Font.footnote)
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                // C4-T10 suite — l'annotation « lié à » (reproduction MCM) :
-                // ce que la combinaison partage avec un autre mod ou un
-                // contrôle du jeu. Mue sans rapport scanné, muette sur une
-                // combinaison solitaire, et muette pour un mod de remap côté
-                // jeu (C4-T9, l'exclusion vit dans le rapport). En orange,
-                // la sémantique « avertissement » du rapport (triangle
-                // jaune) et du badge « modifié » — le rouge reste aux mods
-                // malveillants.
-                if let conflictNote = keybindConflictNote(row) {
-                    HStack(alignment: .top, spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(AppDesign.Font.iconXS)
-                            .foregroundColor(.orange)
-                        Text(conflictNote)
-                            .font(AppDesign.Font.footnote)
-                            .foregroundColor(.orange)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            Spacer(minLength: 12)
-
-            // Tous les contrôles dans une colonne de même largeur, alignée à
-            // droite : sans elle, un interrupteur, une liste déroulante et un
-            // incrémenteur finissent à trois abscisses différentes, et la
-            // colonne se déchire d'une rangée à l'autre.
-            control(for: row)
-                .frame(width: Self.controlColumnWidth, alignment: .trailing)
-
-            // La place du bouton est **toujours** réservée : ne la prendre que
-            // sur les rangées modifiées décalerait leur contrôle de 26 points
-            // par rapport aux autres.
-            Group {
+        LabeledContent {
+            HStack(spacing: 8) {
                 if let defaultControl = row.defaultControl {
                     Button {
                         update(row, to: defaultControl)
                     } label: {
                         Image(systemName: "arrow.uturn.backward")
                             .font(AppDesign.Font.footnote)
-                            .foregroundColor(.secondary)
-                            // 18×18 : un `.help` posé sur un glyphe plus petit
-                            // reste muet, la cible ne recevant pas le survol.
+                            .foregroundStyle(.secondary)
                             .frame(width: 18, height: 18)
+                            .contentShape(.rect)
                     }
-                    .buttonStyle(PlainButtonStyle()).focusRing()
+                    .buttonStyle(.plain).focusRing()
                     .help(String(format: localization.L(L10n.Settings.configResetToDefault),
                                  defaultLabel(of: defaultControl, in: row)))
                     .accessibilityLabel(String(format: localization.L(L10n.Settings.configResetToDefault),
                                                defaultLabel(of: defaultControl, in: row)))
-                } else {
-                    Color.clear
+                }
+
+                control(for: row)
+                    .frame(maxWidth: Self.controlColumnWidth, alignment: .trailing)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(row.label)
+                        .font(AppDesign.Font.body)
+                    if row.defaultControl != nil {
+                        Text(localization.L(L10n.Settings.configModified))
+                            .font(AppDesign.Font.iconXS(.medium))
+                            .foregroundStyle(.orange)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 3))
+                    }
+                }
+                if let description = row.description {
+                    Text(description)
+                        .font(AppDesign.Font.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let conflictNote = keybindConflictNote(row) {
+                    HStack(alignment: .top, spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(AppDesign.Font.iconXS)
+                            .foregroundStyle(.orange)
+                        Text(conflictNote)
+                            .font(AppDesign.Font.footnote)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            .frame(width: 18, height: 18)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 2)
     }
 
     /// Le contrôle d'une rangée. Chaque `get` **relit** l'état plutôt que de
@@ -835,8 +802,7 @@ struct ModConfigEditorView: View {
                 // `false` — le mod lit une chaîne.
                 set: { update(row, to: .toggle($0, asString: asString)) }
             ))
-            .toggleStyle(SwitchToggleStyle(tint: .blue))
-            .controlSize(.small)
+            .toggleStyle(.switch)
             .labelsHidden()
 
         case .integer(let value):
@@ -895,7 +861,7 @@ struct ModConfigEditorView: View {
                 }
             }
             .labelsHidden()
-            .frame(maxWidth: .infinity)
+            .fixedSize()
 
         case .keybind(_, let combo):
             // C4-T10 — la capture écrit la forme canonique de la nouvelle

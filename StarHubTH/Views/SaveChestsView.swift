@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// A2 — les coffres de la partie : la liste par lieu à gauche, le contenu du
-/// coffre choisi à droite. Données de `SaveEditSession.chests` (une seule
-/// lecture par partie ouverte). A4 : un coffre éditable se modifie comme le sac
-/// (quantité, case vidée) et s'enregistre par le bouton du pied, avec le reste.
+/// Native macOS master-detail chest & fridge browser/editor for a save session.
 struct SaveChestsView: View {
     @Bindable var session: SaveEditSession
     @ObservedObject var localization: LocalizationStore
@@ -19,131 +16,190 @@ struct SaveChestsView: View {
     var body: some View {
         let groups = SaveChestListing.groups(session.chests, matching: query, name: session.displayName)
         let visibleIds = Set(groups.flatMap(\.chests).map(\.id))
-        return VStack(spacing: 0) {
-            searchField
-            if let problem = session.catalogProblem {
-                SaveCatalogProblemLine(problem: problem, localization: localization)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, AppDesign.Spacing.xl)
-                    .padding(.bottom, AppDesign.Spacing.sm)
-            }
-            Divider()
-            if groups.isEmpty {
-                Text(localization.L(session.chests.isEmpty ? L10n.Saves.chestsEmpty : L10n.Saves.chestsNoMatch))
-                    .foregroundColor(.secondary)
+        return HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                searchBar
+                if let problem = session.catalogProblem {
+                    SaveCatalogProblemLine(problem: problem, localization: localization)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
+                }
+                Divider()
+                if groups.isEmpty {
+                    ContentUnavailableView {
+                        Label(
+                            localization.L(session.chests.isEmpty ? L10n.Saves.chestsEmpty : L10n.Saves.chestsNoMatch),
+                            systemImage: session.chests.isEmpty ? "archivebox" : "magnifyingglass"
+                        )
+                    }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                HStack(spacing: 0) {
+                } else {
                     List(selection: $selectedId) {
                         ForEach(groups) { group in
                             Section(group.location.isEmpty ? localization.L(L10n.Saves.chestsShared) : group.location) {
-                                ForEach(group.chests) { chest in row(chest).tag(chest.id) }
+                                ForEach(group.chests) { chest in
+                                    row(chest).tag(chest.id)
+                                }
                             }
                         }
                     }
-                    .frame(width: 280)
-                    Divider()
-                    detail(groups.flatMap(\.chests).first { $0.id == selectedId })
+                    .listStyle(.sidebar)
                 }
             }
+            .frame(width: 240)
+
+            Divider()
+
+            detail(groups.flatMap(\.chests).first { $0.id == selectedId })
         }
-        // Une recherche qui masque le coffre choisi lâche aussi la sélection.
         .onChange(of: visibleIds) { _, ids in
             if let id = selectedId, !ids.contains(id) { selectedId = nil }
         }
     }
 
-    private var searchField: some View {
-        HStack {
-            Image(systemName: "magnifyingglass").foregroundColor(.secondary).font(AppDesign.Font.caption)
+    private var searchBar: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
             TextField(localization.L(L10n.Saves.chestsSearch), text: $query)
-                .textFieldStyle(.plain).font(AppDesign.Font.caption)
+                .textFieldStyle(.plain)
             if !query.isEmpty {
                 Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain).focusRing().iconHelp(localization.L(L10n.Discovery.clearSearch))
+                .buttonStyle(.plain)
+                .iconHelp(localization.L(L10n.Discovery.clearSearch))
             }
         }
-        .padding(.horizontal, AppDesign.Spacing.xl)
-        .padding(.vertical, AppDesign.Spacing.sm)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 7))
+        .padding(10)
     }
 
     private func row(_ chest: SaveChest) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(chest.displayName(labels)).lineLimit(1)
-            Text(slotsLine(chest)).font(AppDesign.Font.caption).foregroundColor(.secondary)
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(chest.displayName(labels))
+                    .lineLimit(1)
+                Text(slotsLine(chest))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            if !chest.isEditable {
+                Image(systemName: "lock.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
         }
+        .padding(.vertical, 2)
     }
 
-    /// « 36 cases, 1 occupée » : chaque nombre à son pluriel.
     private func slotsLine(_ chest: SaveChest) -> String {
         localization.plural(L10n.Saves.chestSlotCount, chest.slotCount) + ", "
             + localization.plural(L10n.Saves.chestUsedCount, chest.occupiedCount)
     }
 
-    /// Une case d'un coffre éditable, patron de `SaveEditorInventorySection` : quantité d'un
-    /// objet, et case vidée pour tout objet.
     private func editableRow(chest index: Int, slot: Int) -> some View {
         let item = session.chests[index].items[slot]
-        return SplitRow(spacing: AppDesign.Spacing.sm) {
-            HStack(spacing: AppDesign.Spacing.sm) {
-                ItemIconView(image: session.icon(item))
+        return HStack(spacing: 10) {
+            ItemIconView(image: session.icon(item))
+            VStack(alignment: .leading, spacing: 2) {
                 Text(session.displayName(item))
+                    .lineLimit(1)
+                if !item.itemId.isEmpty {
+                    Text("\(localization.L(L10n.Saves.itemId)): \(item.itemId)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
-        } trailing: {
+            Spacer(minLength: 12)
             if item.isObject {
                 Text(localization.L(L10n.Saves.itemQuantity))
-                TextField("", value: $session.chests[index].items[slot].stack, formatter: SlotQuantityFormat.formatter)
-                    .frame(width: 60).textFieldStyle(.roundedBorder)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                TextField("", value: $session.chests[index].items[slot].stack,
+                          formatter: SlotQuantityFormat.formatter)
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 72)
             } else {
-                Text(localization.L(L10n.Saves.nonObject)).foregroundColor(.secondary)
+                Text(localization.L(L10n.Saves.nonObject))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
-            Button(role: .destructive, action: {
+            Button(role: .destructive) {
                 session.chests[index].items[slot] = InventoryItem.empty(slot: slot)
-            }) { Image(systemName: "trash").foregroundStyle(AppDesign.Color.error) }
-            .buttonStyle(.plain).focusRing()
+            } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
             .iconHelp(localization.L(L10n.Saves.clearSlotHint))
         }
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder
     private func detail(_ chest: SaveChest?) -> some View {
         if let chest {
             let held = chest.items.filter { !$0.name.isEmpty }
-            VStack(alignment: .leading, spacing: AppDesign.Spacing.sm) {
-                Text(chest.displayName(labels)).font(.headline)
-                Text(slotsLine(chest)).font(AppDesign.Font.caption).foregroundColor(.secondary)
-                if !chest.isEditable {
-                    Label(localization.L(chest.readOnlyKey), systemImage: "lock")
-                        .font(AppDesign.Font.caption).foregroundColor(.secondary)
-                }
-                Divider()
-                if held.isEmpty {
-                    Text(localization.L(L10n.Saves.chestAllEmpty)).foregroundColor(.secondary)
-                } else if chest.isEditable, let index = session.chests.firstIndex(where: { $0.id == chest.id }) {
-                    List(chest.items.indices.filter { !chest.items[$0].name.isEmpty }, id: \.self) { slot in
-                        editableRow(chest: index, slot: slot)
-                    }
-                } else {
-                    List(held) { item in
-                        SplitRow(spacing: AppDesign.Spacing.sm) {
-                            HStack(spacing: AppDesign.Spacing.sm) {
-                                ItemIconView(image: session.icon(item))
-                                Text(session.displayName(item))
-                            }
-                        } trailing: {
-                            if item.isObject { Text("× \(item.stack)").foregroundColor(.secondary) }
+            Form {
+                Section {
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(chest.displayName(labels))
+                                .font(.title3.weight(.semibold))
+                            Text(slotsLine(chest))
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if !chest.isEditable {
+                            Label(localization.L(chest.readOnlyKey), systemImage: "lock")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
-                Spacer(minLength: 0)
+
+                Section {
+                    if held.isEmpty {
+                        Text(localization.L(L10n.Saves.chestAllEmpty))
+                            .foregroundStyle(.secondary)
+                    } else if chest.isEditable, let index = session.chests.firstIndex(where: { $0.id == chest.id }) {
+                        ForEach(chest.items.indices.filter { !chest.items[$0].name.isEmpty }, id: \.self) { slot in
+                            editableRow(chest: index, slot: slot)
+                        }
+                    } else {
+                        ForEach(held) { item in
+                            HStack(spacing: 10) {
+                                ItemIconView(image: session.icon(item))
+                                Text(session.displayName(item))
+                                    .lineLimit(1)
+                                Spacer(minLength: 12)
+                                if item.isObject {
+                                    Text("× \(item.stack)")
+                                        .font(.callout.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                }
             }
-            .padding(AppDesign.Spacing.xl)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .formStyle(.grouped)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            Text(localization.L(L10n.Saves.chestPick)).foregroundColor(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ContentUnavailableView {
+                Label(localization.L(L10n.Saves.chestPick), systemImage: "archivebox")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

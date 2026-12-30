@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// B6-T3 — santé, endurance et compétences du fermier dans l'éditeur. Le
-/// niveau affiché suit les points saisis (seuils du jeu) : c'est celui que
-/// l'écriture posera.
+/// Health, stamina, and farmer skill experience editor (native macOS grouped Form sections).
 struct SaveEditorStatsSections: View {
     @ObservedObject var localization: LocalizationStore
     let save: SaveGameInfo
@@ -11,37 +9,63 @@ struct SaveEditorStatsSections: View {
     var body: some View {
         Section(localization.L(L10n.Saves.characterStats)) {
             if save.health != nil {
-                TextField(localization.L(L10n.Saves.currentHealth), text: $draft.health)
+                LabeledContent(localization.L(L10n.Saves.currentHealth)) {
+                    TextField("", text: $draft.health)
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 120)
+                }
             }
-            TextField(localization.L(L10n.Saves.maxHealth), text: $draft.maxHealth)
+            LabeledContent(localization.L(L10n.Saves.maxHealth)) {
+                TextField("", text: $draft.maxHealth)
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 120)
+            }
             if save.stamina != nil {
-                TextField(localization.L(L10n.Saves.currentStamina), text: $draft.stamina)
+                LabeledContent(localization.L(L10n.Saves.currentStamina)) {
+                    TextField("", text: $draft.stamina)
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 120)
+                }
             }
-            TextField(localization.L(L10n.Saves.maxStamina), text: $draft.maxStamina)
+            LabeledContent(localization.L(L10n.Saves.maxStamina)) {
+                TextField("", text: $draft.maxStamina)
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 120)
+            }
         }
         if !save.skills.isEmpty {
             Section {
                 ForEach(save.skills.indices, id: \.self) { index in
-                    HStack {
-                        TextField(localization.L(SaveSkills.nameKeys[index]), text: $draft.experience[index])
-                        Text(String(format: localization.L(L10n.Saves.skillLevelFormat), level(at: index)))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 52, alignment: .trailing)
+                    LabeledContent(localization.L(SaveSkills.nameKeys[index])) {
+                        HStack(spacing: 10) {
+                            TextField("", text: $draft.experience[index])
+                                .labelsHidden()
+                                .textFieldStyle(.roundedBorder)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 100)
+                            Text(String(format: localization.L(L10n.Saves.skillLevelFormat), level(at: index)))
+                                .font(.callout.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 52, alignment: .trailing)
+                        }
                     }
                 }
             } header: {
                 Text(localization.L(L10n.Saves.skillsSection))
             } footer: {
                 Text(localization.L(L10n.Saves.skillsHelp))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    /// Le niveau qu'aura la compétence : inchangé tant que les points le
-    /// sont (une compétence de mod peut dépasser 10).
     private func level(at index: Int) -> Int {
         let skill = save.skills[index]
         guard let points = Int(draft.experience[index].trimmingCharacters(in: .whitespaces)),
