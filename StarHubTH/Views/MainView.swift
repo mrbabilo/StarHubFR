@@ -184,8 +184,9 @@ struct MainView: View {
         return navigation.viewingModDetail != nil ? .modDetail : .none
     }
 
-    /// « Retour » : ‹ de la barre, ✕ d'une fiche, ⌘[ — une seule règle.
-    private func stepBack() {
+    /// « Retour » : ‹ de la barre, ✕ d'une fiche, ⌘[ — une seule règle ; saisie en cours : confirmée d'abord.
+    private func stepBack(confirmed: Bool = false) {
+        if !confirmed, navigation.confirmLeaving(currentTab, then: { stepBack(confirmed: true) }) { return }
         let step = history.back(from: openDetail)
         switch step.close {
         case .saveEditor:   navigation.setEditingSave(nil)
@@ -197,7 +198,7 @@ struct MainView: View {
     }
 
     private func stepForward() {
-        if let page = history.forward() { currentTab = page }
+        if !navigation.confirmLeaving(currentTab, then: { navigation.setEditingSave(nil); stepForward() }), let page = history.forward() { currentTab = page }
     }
 
     /// Les boutons d'historique (retour/avant). Extraits du `body` le
@@ -205,13 +206,12 @@ struct MainView: View {
     /// du type-checker.
     private var navHistoryButtons: some View {
                     HStack(spacing: 8) {
-                    Button(action: stepBack) {
+                    Button { stepBack() } label: {
                         Image(systemName: "chevron.left")
                     }
                     .accessibilityLabel(localization.L(L10n.Main.navBack))
                     .help(localization.L(L10n.Main.navBack))
                     .disabled(!history.canGoBack(from: openDetail)).focusRing()
-                    
                     Button(action: stepForward) {
                         Image(systemName: "chevron.right")
                     }
@@ -282,7 +282,7 @@ struct MainView: View {
                 destinationView
             }
             .navigationTitle(navigationTitleText)
-            .onChange(of: currentTab) { _, _ in handleTabChange() }
+            .modifier(SaveLeaveGuard(currentTab: $currentTab, navigation: navigation, localization: localization, onTabChange: handleTabChange))
             // Fermées autrement : le saut est consommé.
             .onChange(of: navigation.viewingModDetail == nil && navigation.editingModConfig == nil) { _, closed in
                 if closed { history.detailOpenedByJump = false }

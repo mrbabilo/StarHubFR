@@ -148,4 +148,11 @@ import Foundation
         #expect(plan.openModDetail == nil)
         #expect(plan.clearsPendingDetailTab)
     }
+
+    /// Quitter une partie en cours de saisie (onglet, ← →) effaçait la saisie sans rien demander.
+    @Test func leavingUnsavedSaveEditsNeedsConfirmation() {
+        #expect(TabChangePlan.mustConfirmLeaving(.saves, unsavedEdits: 1))
+        #expect(!TabChangePlan.mustConfirmLeaving(.saves, unsavedEdits: 0))
+        #expect(!TabChangePlan.mustConfirmLeaving(.mods, unsavedEdits: 3))
+    }
 }

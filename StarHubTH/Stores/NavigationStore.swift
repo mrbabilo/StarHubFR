@@ -331,6 +331,8 @@ final class NavigationStore {
     /// anti-course, l'utilisateur peut changer de cible pendant la lecture.
     /// `nil` ferme sans charger.
     private(set) var editSession: SaveEditSession?
+    /// Sortie d'une partie suspendue à « abandonner la saisie » (`confirmLeaving`, `SaveLeaveGuard`).
+    var pendingLeave: (() -> Void)?
     var editingSave: SaveGameInfo? { editSession?.save }
 
     /// Le segment affiché par la page « Sauvegardes des mods » (I-T8). Vit

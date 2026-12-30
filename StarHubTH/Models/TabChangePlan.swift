@@ -104,4 +104,10 @@ public enum TabChangePlan {
                     clearsModDetailFocus: pending.modDetailFocus != nil,
                     clearsPendingDetailTab: clearsDetailTab)
     }
+
+    /// Quitter la page d'une partie (onglet, ← →) efface sa saisie : à confirmer
+    /// tant qu'il reste des modifications non enregistrées.
+    public static func mustConfirmLeaving(_ tab: SidebarDestination, unsavedEdits: Int) -> Bool {
+        tab == .saves && unsavedEdits > 0
+    }
 }
