@@ -9,6 +9,11 @@ struct InventoryItem: Identifiable, Equatable {
     var isObject: Bool
     /// `<bigCraftable>` : un Coffre `130` rangé n'est pas le Thon `(O)130`.
     var isBigCraftable: Bool = false
+    /// `<quality>` lu (0 si absent) ; valeur inconnue gardée telle quelle (voir `ItemQuality`).
+    var quality: Int = 0
+
+    /// Seuls les objets simples portent une qualité éditable (pas les gros objets ni les armes).
+    var qualityEditable: Bool { isObject && !isBigCraftable }
 
     // For empty slots
     static func empty(slot: Int) -> InventoryItem {

@@ -42,7 +42,8 @@ extension SaveDocument {
             let bigCraftable = child("bigCraftable") == "true"
             if xsiType == "Object" {
                 return InventoryItem(slotIndex: index, itemId: child("itemId") ?? "Unknown", name: child("name") ?? "Unknown",
-                                     stack: Int(child("stack") ?? "1") ?? 1, isObject: true, isBigCraftable: bigCraftable)
+                                     stack: Int(child("stack") ?? "1") ?? 1, isObject: true, isBigCraftable: bigCraftable,
+                                     quality: Int(child("quality") ?? "0") ?? 0)
             }
             if node.attribute(forName: "xsi:nil")?.stringValue == "true" { return InventoryItem.empty(slot: index) }
             // Armes, anneaux… : nom affiché seulement, jamais réécrits.
@@ -65,12 +66,26 @@ extension SaveDocument {
                     node.addChild(XMLElement(name: "stack", stringValue: stack))
                 }
                 node.elements(forName: "itemId").first?.stringValue = item.itemId
+                writeQuality(item, to: node)
             } else if item.name.isEmpty {
                 node.setChildren(nil)
                 if let empty = XMLNode.attribute(withName: "xsi:nil", stringValue: "true") as? XMLNode {
                     node.attributes = [empty]
                 }
             }
+        }
+    }
+
+    /// `<quality>` posé seulement s'il diffère de la lecture (absent = 0) : une case dont seule la
+    /// quantité change ne gagne pas d'élément, une valeur inconnue non touchée reste intacte.
+    private static func writeQuality(_ item: InventoryItem, to node: XMLElement) {
+        guard item.qualityEditable else { return }
+        let element = node.elements(forName: "quality").first
+        guard item.quality != (Int(element?.stringValue ?? "0") ?? 0) else { return }
+        if let element {
+            element.stringValue = "\(item.quality)"
+        } else {
+            node.addChild(XMLElement(name: "quality", stringValue: "\(item.quality)"))
         }
     }
 }

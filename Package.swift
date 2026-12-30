@@ -35,6 +35,7 @@ let package = Package(
                 "Models/CommandPaletteSearch.swift",
                 "Models/FolderRescanPolicy.swift",
                 "Models/InventoryItem.swift",
+                "Models/ItemQuality.swift",
                 "Models/NxmLink.swift",
                 "Models/NexusDownloadQueue.swift",
                 "Models/NexusDownloadAPI.swift",
