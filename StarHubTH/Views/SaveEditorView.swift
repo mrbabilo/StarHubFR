@@ -15,7 +15,9 @@ struct SaveEditorView: View {
     @Bindable var session: SaveEditSession
     let save: SaveGameInfo
     @Binding var currentTab: SidebarDestination
-    let onClose: () -> Void
+    /// Fermer la page ; `then` ne s'exécute que si elle se ferme vraiment
+    /// (la garde « modifications non enregistrées » est celle de `SaveDetailView`).
+    let onClose: (_ then: (() -> Void)?) -> Void
 
     static let marriableNPCs: [String] = [
         "Abigail", "Alex", "Elliott", "Emily", "Harvey",
@@ -44,7 +46,7 @@ struct SaveEditorView: View {
     ]
 
     init(vm: StarHubTHViewModel, localization: LocalizationStore, session: SaveEditSession,
-         currentTab: Binding<SidebarDestination>, onClose: @escaping () -> Void) {
+         currentTab: Binding<SidebarDestination>, onClose: @escaping (_ then: (() -> Void)?) -> Void) {
         self.onClose = onClose
         _currentTab = currentTab
         self.localization = localization
@@ -112,6 +114,17 @@ struct SaveEditorView: View {
                     ))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .help(farmHelp)
+
+                    Button { onClose(nil) } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: AppDesign.Icon.sm))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain).focusRing()
+                    // Cible 18×18 : le glyphe nu rendrait `.help` muet (a11y §7).
+                    .frame(width: 18, height: 18)
+                    .contentShape(.rect)
+                    .iconHelp(localization.L(L10n.Saves.cancel))
                 }
                 .padding(.vertical, 4)
             }
@@ -253,8 +266,9 @@ struct SaveEditorView: View {
                             .help(localization.L(L10n.Saves.openFolder))
 
                             Button {
-                                vm.saveToDuplicate = save
-                                onClose()
+                                // La feuille de duplication ne s'arme qu'une fois la page
+                                // fermée : « Annuler » sur l'alerte d'abandon ne la laisse pas en attente.
+                                onClose { [vm, save] in vm.saveToDuplicate = save }
                             } label: {
                                 Label(localization.L(L10n.Saves.duplicate), systemImage: "doc.on.doc")
                             }

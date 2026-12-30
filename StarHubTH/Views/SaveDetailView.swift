@@ -19,7 +19,9 @@ struct SaveDetailView: View {
     @State private var confirmation: Confirmation?
     @State private var pendingSaveAction: (() -> Void)?
 
-    private enum Confirmation { case staleEdit, discardChanges }
+    /// `discardChanges` porte ce qui suit la fermeture (la duplication) : servi par
+    /// `presenting:`, il ne dépend pas de l'ordre où l'alerte se referme.
+    private enum Confirmation { case staleEdit, discardChanges(then: (() -> Void)?) }
 
     var body: some View {
         let navigation = viewModel.navigationStore
@@ -43,7 +45,7 @@ struct SaveDetailView: View {
                     shown(.details, navigation.saveSegment) {
                         SaveEditorView(vm: viewModel, localization: localization, session: session,
                                        currentTab: $currentTab,
-                                       onClose: { close(session) })
+                                       onClose: { close(session, then: $0) })
                     }
                     shown(.chests, navigation.saveSegment) {
                         SaveChestsView(session: session, localization: localization)
@@ -91,9 +93,10 @@ struct SaveDetailView: View {
                     pendingSaveAction?()
                     pendingSaveAction = nil
                 }
-            case .discardChanges:
+            case .discardChanges(let then):
                 Button(localization.L(L10n.Saves.discardChanges), role: .destructive) {
                     viewModel.navigationStore.setEditingSave(nil)
+                    then?()
                 }
             }
             Button(localization.L(L10n.Saves.cancel), role: .cancel) { pendingSaveAction = nil }
@@ -137,9 +140,13 @@ struct SaveDetailView: View {
     }
 
     /// Fermer la page ; des modifications non enregistrées demandent confirmation.
-    private func close(_ session: SaveEditSession) {
-        if session.changeCount > 0 { confirmation = .discardChanges }
-        else { viewModel.navigationStore.setEditingSave(nil) }
+    /// `then` ne s'exécute que si la page se ferme (directement ou par « Abandonner »).
+    private func close(_ session: SaveEditSession, then: (() -> Void)? = nil) {
+        if session.changeCount > 0 { confirmation = .discardChanges(then: then) }
+        else {
+            viewModel.navigationStore.setEditingSave(nil)
+            then?()
+        }
     }
 
     /// Every write path of the page goes through here. Save changed on disk since opening:
