@@ -12,6 +12,9 @@ struct ProfileConfigsSection: View {
             let installed = Dictionary(viewModel.mods.flattenedMods.map { ($0.folderName, $0) },
                                        uniquingKeysWith: { first, _ in first })
             let others = viewModel.modProfiles.filter { $0.id != viewModel.activeProfileId }
+            Text(String(format: localization.L(L10n.Profiles.configStored), Int64(overview.total)))
+                .font(.callout)
+                .foregroundStyle(.secondary)
             ForEach(overview.rows) { row in
                 configRow(row, mod: installed[row.folderName], others: others)
             }

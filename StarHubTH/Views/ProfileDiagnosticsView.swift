@@ -71,8 +71,16 @@ struct ProfileDiagnosticsView: View {
             ScrollViewReader { proxy in
                 Form {
                     if !missing.isEmpty {
-                        Section(localization.L(L10n.Profiles.sectionMissing)) {
+                        // Note seulement quand des mods manquent vraiment : la feuille
+                        // s'ouvre aussi depuis la couverture française d'un profil sain.
+                        Section {
                             ForEach(missing) { mod in missingRow(mod) }
+                        } header: {
+                            Text(localization.L(L10n.Profiles.sectionMissing))
+                        } footer: {
+                            Text(localization.L(L10n.Profiles.missingNote) + " " + localization.L(L10n.Profiles.missingRestoreNote))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
@@ -159,15 +167,13 @@ struct ProfileDiagnosticsView: View {
             }
             .id(Focus.translation)
         } else if let summary = translation, !summary.isEmpty {
-            Section(localization.L(L10n.Profiles.sectionTranslation)) {
-                LabeledContent {
-                    Text("\(summary.displayPercent)%")
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                } label: {
-                    Text("\(summary.translatedKeys) / \(summary.totalKeys)")
-                        .monospacedDigit()
-                }
+            Section {
+                Text(String(format: localization.L(L10n.Profiles.translationSummary),
+                            Int64(summary.translatedKeys), Int64(summary.totalKeys),
+                            summary.displayPercent,
+                            Int64(summary.translatableCount),
+                            Int64(summary.fullyTranslatedCount)))
+                    .monospacedDigit()
 
                 if summary.pending.isEmpty {
                     Label(localization.L(L10n.Profiles.translationAllDone), systemImage: "checkmark.circle.fill")
@@ -175,6 +181,12 @@ struct ProfileDiagnosticsView: View {
                 } else {
                     ForEach(summary.pending) { mod in translationRow(mod) }
                 }
+            } header: {
+                Text(localization.L(L10n.Profiles.sectionTranslation))
+            } footer: {
+                Text(localization.L(L10n.Profiles.translationNote))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .id(Focus.translation)
         }
@@ -196,7 +208,8 @@ struct ProfileDiagnosticsView: View {
             }
         } label: {
             Text(mod.name)
-            Text("\(mod.translated) / \(mod.total)")
+            Text(String(format: localization.L(L10n.Profiles.translationRowCounts),
+                        Int64(mod.translated), Int64(mod.total), Int64(mod.missingCount)))
                 .font(.caption)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -225,10 +238,12 @@ struct ProfileDiagnosticsView: View {
             }
         } label: {
             Text(gap.displayName)
-            Text(gap.requiredBy.prefix(3).joined(separator: ", "))
+            Text(String(format: localization.L(L10n.Profiles.requiredByCount),
+                        Int64(gap.requiredBy.count),
+                        gap.requiredBy.prefix(3).joined(separator: ", ")))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(2)
         }
     }
 

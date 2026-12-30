@@ -16,6 +16,10 @@ struct ProfilePreviewSection: View {
             Label(localization.L(L10n.ProfilePreview.nothing), systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.secondary)
         } else {
+            // L'aperçu ne bouge rien : le dire avant la liste des déplacements.
+            Text(localization.L(L10n.ProfilePreview.readOnly))
+                .font(.callout)
+                .foregroundStyle(.secondary)
             moveGroup(localization.plural(L10n.ProfilePreview.toEnable, preview.toEnable.count),
                       preview.toEnable)
             moveGroup(localization.plural(L10n.ProfilePreview.toDisable, preview.toDisable.count),
