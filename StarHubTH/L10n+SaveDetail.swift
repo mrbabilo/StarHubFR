@@ -23,6 +23,7 @@ extension L10n.Saves {
     /// B4 — les noms du jeu indisponibles, ligne au-dessus du sac.
     static let catalogGameNotFound = "saves_catalog_game_not_found"
     static let catalogUnreadable = "saves_catalog_unreadable"
+    static let modItemsLoading = "saves_mod_items_loading"
     /// Le nombre de sauvegardes de l'historique, au pluriel juste (`plural`).
     static let timelineBackupCount = "saves_timeline_backup_count"
 }

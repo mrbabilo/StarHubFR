@@ -86,6 +86,24 @@ struct SaveDetailView: View {
                 return ContentPatcherObjects.cachedRead(mods: mods, modsRoot: modsRoot, language: language)
             })
         }
+        // La liste de mods de l'app arrive parfois après l'ouverture de
+        // l'éditeur : la fusion vide du départ est refaite quand elle est là.
+        .task(id: LateModsKey(session: navigation.editSession.map(ObjectIdentifier.init),
+                              loaded: navigation.editSession?.modsLoaded ?? false,
+                              hasMods: !viewModel.mods.isEmpty)) {
+            guard let session = navigation.editSession, !viewModel.mods.isEmpty else { return }
+            let gameDir = viewModel.gameDir, appLanguage = localization.currentLanguage
+            let mods = viewModel.mods
+            let modsRoot = GameCatalog.modsFolder(gameDir: gameDir)?.path
+            await session.mergeLateMods(mods: {
+                guard let modsRoot else { return ContentPatcherObjects() }
+                let language = GameCatalog.gameLanguage(appLanguage: appLanguage)
+                return ContentPatcherObjects.cachedRead(mods: mods, modsRoot: modsRoot, language: language)
+            }, icons: { catalog in
+                GameCatalog.contentFolder(gameDir: gameDir).map { ItemIconSheets(gameContent: $0, catalog: catalog) }
+                    ?? ItemIconSheets(sheets: [:])
+            })
+        }
         .alert(confirmationTitle,
                isPresented: Binding(get: { confirmation != nil },
                                     set: { if !$0 { confirmation = nil; pendingSaveAction = nil } }),
@@ -236,4 +254,11 @@ struct SaveDetailView: View {
         .help(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
+}
+
+/// Identité de la tâche qui rattrape les mods arrivés après l'éditeur.
+private struct LateModsKey: Equatable {
+    let session: ObjectIdentifier?
+    let loaded: Bool
+    let hasMods: Bool
 }

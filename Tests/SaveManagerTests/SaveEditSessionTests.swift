@@ -337,6 +337,29 @@ import Testing
         #expect(counts.counts == [1, 2])
     }
 
+    /// Éditeur ouvert avant la fin du scan des mods : la première fusion est
+    /// vide, la liste arrive ensuite — `mergeLateMods` nomme alors l'objet de
+    /// mod ; une fois fait, un rappel ne relit plus rien.
+    @Test func catalogMergesModsArrivingLater() async {
+        let session = SaveEditSession(save: save("late"), notes: SaveNotesStore())
+        session.load(Self.twoItems())
+        let spy = CallSpy()
+        // Avant la fin du premier chargement : sans effet.
+        await session.mergeLateMods(mods: { spy.aCall(); return Self.modObjects() },
+                                    icons: { _ in ItemIconSheets(sheets: [:]) })
+        #expect(spy.calls == 0)
+        await session.loadCatalog({ .success(Self.gameCatalog()) }, icons: { _ in ItemIconSheets(sheets: [:]) },
+                                  mods: { ContentPatcherObjects() })
+        #expect(session.displayName(session.inventory[1]) == "ModFig")
+        await session.mergeLateMods(mods: { spy.aCall(); return Self.modObjects() },
+                                    icons: { _ in ItemIconSheets(sheets: [:]) })
+        #expect(session.displayName(session.inventory[1]) == "Figue")
+        #expect(session.displayName(session.inventory[0]) == "Panais")
+        await session.mergeLateMods(mods: { spy.aCall(); return Self.modObjects() },
+                                    icons: { _ in ItemIconSheets(sheets: [:]) })
+        #expect(spy.calls == 1)
+    }
+
     /// Compteur d'appels d'une fermeture `@Sendable` (planches, mods) : la
     /// fermeture court sur une tâche détachée, le compteur vit sous verrou.
     private final class CallSpy: @unchecked Sendable {

@@ -34,6 +34,11 @@ final class SaveEditSession {
     /// B6-D2b — vrai dès que la fusion des objets des mods est faite ou
     /// abandonnée (catalogue en échec) ; aucune UI ne l'affiche encore.
     private(set) var modsLoaded = false
+    /// Le catalogue du jeu seul, gardé pour refaire la fusion si la liste des
+    /// mods arrive après la première (`mergeLateMods`).
+    private var gameCatalog: GameCatalog?
+    /// Vrai quand la dernière fusion n'a trouvé aucun objet de mod.
+    private var modsMergeWasEmpty = false
     /// Les images déjà découpées, par clé d'icône
     /// (`ItemIconSheets.iconKey`) : appelée depuis le corps des vues, la
     /// découpe ne doit rien republier.
@@ -76,18 +81,37 @@ final class SaveEditSession {
         switch await Task.detached(priority: .utility, operation: loader).value {
         case .success(let loaded):
             catalog = loaded
+            gameCatalog = loaded
             iconSheets = await Task.detached(priority: .utility, operation: { icons(loaded) }).value
-            let scanned = await Task.detached(priority: .utility, operation: mods).value
-            if !scanned.isEmpty {
-                let merged = loaded.merging(scanned)
-                catalog = merged
-                iconSheets = await Task.detached(priority: .utility, operation: { icons(merged) }).value
-            }
+            await merge(mods: mods, icons: icons)
             modsLoaded = true
         case .failure(let problem):
             catalogProblem = problem
             modsLoaded = true
         }
+    }
+
+    /// Fusionne les objets des mods dans le catalogue du jeu et relit les
+    /// planches sur le résultat ; sans objet de mod, rien ne change.
+    private func merge(mods: @escaping @Sendable () -> ContentPatcherObjects,
+                       icons: @escaping @Sendable (GameCatalog) -> ItemIconSheets) async {
+        guard let base = gameCatalog else { return }
+        let scanned = await Task.detached(priority: .utility, operation: mods).value
+        modsMergeWasEmpty = scanned.isEmpty
+        guard !scanned.isEmpty else { return }
+        let merged = base.merging(scanned)
+        catalog = merged
+        iconSheets = await Task.detached(priority: .utility, operation: { icons(merged) }).value
+    }
+
+    /// La liste des mods de l'app arrive parfois après l'ouverture de
+    /// l'éditeur : la première fusion est alors vide. À rappeler quand la
+    /// liste est là ; ne fait rien tant que la première fusion n'est pas
+    /// finie, ou si elle a déjà trouvé des objets de mod.
+    func mergeLateMods(mods: @escaping @Sendable () -> ContentPatcherObjects,
+                       icons: @escaping @Sendable (GameCatalog) -> ItemIconSheets) async {
+        guard modsLoaded, modsMergeWasEmpty else { return }
+        await merge(mods: mods, icons: icons)
     }
 
     /// Le nom affiché d'une case : celui du jeu s'il le connaît, sinon celui de

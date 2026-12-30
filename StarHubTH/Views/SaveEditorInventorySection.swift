@@ -20,6 +20,7 @@ struct SaveEditorInventorySection: View {
             if let problem = session.catalogProblem {
                 SaveCatalogProblemLine(problem: problem, localization: localization)
             }
+            SaveModsLoadingLine(session: session, localization: localization)
             ForEach(session.inventory.indices, id: \.self) { index in
                 let item = session.inventory[index]
                 if item.isObject || !item.name.isEmpty {
@@ -27,6 +28,24 @@ struct SaveEditorInventorySection: View {
                                 displayName: session.displayName(item), localization: localization)
                 }
             }
+        }
+    }
+}
+
+/// Shown while the mods' items are still being read (about a minute the first
+/// time); mod items have no name or icon until it finishes.
+struct SaveModsLoadingLine: View {
+    let session: SaveEditSession
+    @ObservedObject var localization: LocalizationStore
+
+    var body: some View {
+        if !session.modsLoaded && session.catalogProblem == nil {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text(localization.L(L10n.Saves.modItemsLoading))
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
         }
     }
 }

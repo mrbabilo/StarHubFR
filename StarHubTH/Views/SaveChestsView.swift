@@ -25,6 +25,10 @@ struct SaveChestsView: View {
                         .padding(.horizontal, 12)
                         .padding(.bottom, 8)
                 }
+                SaveModsLoadingLine(session: session, localization: localization)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
                 Divider()
                 if groups.isEmpty {
                     ContentUnavailableView {
