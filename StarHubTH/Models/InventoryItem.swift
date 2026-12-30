@@ -1,5 +1,13 @@
 import Foundation
 
+/// Une couleur RGBA 8 bits (`<color>` d'un `ColoredObject`), non prémultipliée.
+struct ItemTint: Equatable, Sendable {
+    var r: UInt8
+    var g: UInt8
+    var b: UInt8
+    var a: UInt8
+}
+
 struct InventoryItem: Identifiable, Equatable {
     let id = UUID()
     var slotIndex: Int
@@ -11,6 +19,11 @@ struct InventoryItem: Identifiable, Equatable {
     var isBigCraftable: Bool = false
     /// `<quality>` lu (0 si absent) ; valeur inconnue gardée telle quelle (voir `ItemQuality`).
     var quality: Int = 0
+
+    /// `<color>` d'un `ColoredObject` (confiture, vin, fleur séchée) ; `nil` si absente ou illisible.
+    var color: ItemTint?
+    /// `<colorSameIndexAsParentSheetIndex>` : la couleur teinte la case de base, sinon la case suivante.
+    var tintsBase: Bool = false
 
     /// Seuls les objets simples portent une qualité éditable (pas les gros objets ni les armes).
     var qualityEditable: Bool { isObject && !isBigCraftable }

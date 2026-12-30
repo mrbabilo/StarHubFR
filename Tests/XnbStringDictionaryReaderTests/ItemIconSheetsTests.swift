@@ -81,6 +81,51 @@ struct ItemIconSheetsTests {
         #expect(icon.rgba[last + 1] == 15)
     }
 
+    /// Une planche 32×16 : case 0 blanche opaque, case 1 blanche à moitié transparente.
+    private static func tintSheets() -> (ItemIconSheets, GameCatalog) {
+        var rgba = [UInt8](repeating: 255, count: 32 * 16 * 4)
+        for y in 0..<16 {
+            for x in 16..<32 {
+                let o = (y * 32 + x) * 4
+                (rgba[o], rgba[o + 1], rgba[o + 2], rgba[o + 3]) = (128, 128, 128, 128)
+            }
+        }
+        let objects = GameCatalogTests.table([("0", GameCatalogTests.object("Jam", "Confiture", sprite: 0))])
+        let catalog = GameCatalog.build(objects: objects, bigCraftables: GameCatalogTests.table([]),
+                                        language: "fr") { _ in nil }
+        let sheet = XnbTexture(width: 32, height: 16, rgba: rgba)
+        return (ItemIconSheets(sheets: ["Maps/springobjects": sheet]), catalog)
+    }
+
+    @Test func tintLayerUsesNextCell() {
+        let (sheets, catalog) = Self.tintSheets()
+        var item = GameCatalogTests.item("0")
+        item.color = ItemTint(r: 255, g: 0, b: 0, a: 255)
+        guard let icon = sheets.icon(for: item, in: catalog) else { Issue.record("icône manquante"); return }
+        // Base blanche opaque, calque (case 1) rouge à moitié transparent par-dessus :
+        // 128 de rouge prémultiplié + base 255 × (255-128)/255 = 127 → R 255, G 127, B 127.
+        #expect(Array(icon.rgba[0..<4]) == [255, 127, 127, 255])
+        #expect(icon.key.hasPrefix("Maps/springobjects#0#16#"))
+        #expect(icon.key != sheets.icon(for: GameCatalogTests.item("0"), in: catalog)?.key)
+        #expect(ItemIconSheets.iconKey(for: item, in: catalog) == icon.key)
+    }
+
+    @Test func tintBaseWhenSameIndex() {
+        let (sheets, catalog) = Self.tintSheets()
+        var item = GameCatalogTests.item("0")
+        item.color = ItemTint(r: 255, g: 0, b: 0, a: 255)
+        item.tintsBase = true
+        guard let icon = sheets.icon(for: item, in: catalog) else { Issue.record("icône manquante"); return }
+        #expect(Array(icon.rgba[0..<4]) == [255, 0, 0, 255])
+    }
+
+    @Test func noColorGivesTheBaseIcon() {
+        let (sheets, catalog) = Self.tintSheets()
+        let plain = sheets.icon(for: GameCatalogTests.item("0"), in: catalog)
+        #expect(Array(plain?.rgba[0..<4] ?? []) == [255, 255, 255, 255])
+        #expect(plain?.key == "Maps/springobjects#0#16")
+    }
+
     @Test func aBigCraftableTakesTwoTilesFromCraftables() {
         let catalog = GameCatalogTests.catalog()
         // Planches assez grandes pour la case 130 des deux tables.

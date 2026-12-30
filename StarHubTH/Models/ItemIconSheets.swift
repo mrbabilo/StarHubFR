@@ -63,7 +63,13 @@ struct ItemIconSheets: Sendable {
         let isBig = item.isBigCraftable
         let name = sheetName(for: entry, bigCraftable: isBig)
         return cacheKey(sheet: name, index: entry.spriteIndex,
-                        tileHeight: isBig ? bigCraftableTileHeight : tileWidth)
+                        tileHeight: isBig ? bigCraftableTileHeight : tileWidth, tint: tint(of: item))
+    }
+
+    /// La teinte qui compte pour l'icône : celle d'un objet simple coloré.
+    private static func tint(of item: InventoryItem) -> (color: ItemTint, base: Bool)? {
+        guard let color = item.color, !item.isBigCraftable else { return nil }
+        return (color, item.tintsBase)
     }
 
     /// Format unique de la clé de cache : planche, index, hauteur de case.
@@ -71,8 +77,11 @@ struct ItemIconSheets: Sendable {
     /// distingue un objet (16) d'un gros objet (32) qui partageraient planche
     /// et index — un objet et un gros objet d'un même mod ne se confondent
     /// pas.
-    private static func cacheKey(sheet: String, index: Int, tileHeight: Int) -> String {
-        "\(sheet)#\(index)#\(tileHeight)"
+    private static func cacheKey(sheet: String, index: Int, tileHeight: Int,
+                                 tint: (color: ItemTint, base: Bool)? = nil) -> String {
+        let plain = "\(sheet)#\(index)#\(tileHeight)"
+        guard let tint else { return plain }
+        return plain + "#\(tint.color.r).\(tint.color.g).\(tint.color.b).\(tint.color.a)" + (tint.base ? "b" : "")
     }
 
     /// L'icône d'un objet : l'entrée du catalogue donne planche et case ; la
@@ -92,9 +101,27 @@ struct ItemIconSheets: Sendable {
         let tileHeight = isBig ? Self.bigCraftableTileHeight : Self.tileWidth
         guard let rect = Self.sourceRect(index: entry.spriteIndex, sheetWidth: sheet.width,
                                          sheetHeight: sheet.height, tileHeight: tileHeight) else { return nil }
-        // Un rang de la case : une tranche contiguë de la planche.
+        guard var rgba = Self.cell(of: sheet, at: rect, tileHeight: tileHeight) else { return nil }
+        let tint = Self.tint(of: item)
+        if let tint {
+            if tint.base {
+                Self.multiply(&rgba, by: tint.color)
+            } else if let layerRect = Self.sourceRect(index: entry.spriteIndex + 1, sheetWidth: sheet.width,
+                                                      sheetHeight: sheet.height, tileHeight: tileHeight),
+                      var layer = Self.cell(of: sheet, at: layerRect, tileHeight: tileHeight) {
+                // Case suivante teintée, posée sur la base ; hors planche : la base seule.
+                Self.multiply(&layer, by: tint.color)
+                Self.composite(layer, over: &rgba)
+            }
+        }
+        return ItemIcon(width: Self.tileWidth, height: tileHeight, rgba: rgba,
+                        key: Self.cacheKey(sheet: name, index: entry.spriteIndex, tileHeight: tileHeight, tint: tint))
+    }
+
+    /// Les pixels d'une case : un rang est une tranche contiguë de la planche.
+    private static func cell(of sheet: XnbTexture, at rect: (x: Int, y: Int), tileHeight: Int) -> [UInt8]? {
         let stride = sheet.width * 4
-        let sliceLength = Self.tileWidth * 4
+        let sliceLength = tileWidth * 4
         // Boucle explicite : le flatMap en ligne dépassait le temps de
         // vérification de type du compilateur Swift 6.0 de la CI.
         var rgba = [UInt8]()
@@ -103,8 +130,34 @@ struct ItemIconSheets: Sendable {
             let start: Int = (rect.y + row) * stride + rect.x * 4
             rgba += sheet.rgba[start ..< start + sliceLength]
         }
-        return ItemIcon(width: Self.tileWidth, height: tileHeight, rgba: rgba,
-                        key: Self.cacheKey(sheet: name, index: entry.spriteIndex, tileHeight: tileHeight))
+        return rgba
+    }
+
+    /// Teinte des pixels prémultipliés : chaque canal × la couleur / 255, et
+    /// l'alpha de la couleur réduit aussi les canaux (ils restent prémultipliés).
+    private static func multiply(_ rgba: inout [UInt8], by tint: ItemTint) {
+        let factors = [Int(tint.r), Int(tint.g), Int(tint.b)]
+        let alpha = Int(tint.a)
+        var offset = 0
+        while offset + 3 < rgba.count {
+            for channel in 0..<3 {
+                rgba[offset + channel] = UInt8(Int(rgba[offset + channel]) * factors[channel] / 255 * alpha / 255)
+            }
+            rgba[offset + 3] = UInt8(Int(rgba[offset + 3]) * alpha / 255)
+            offset += 4
+        }
+    }
+
+    /// `layer` posé sur `base`, tous deux prémultipliés : `layer + base × (1 − alpha du calque)`.
+    private static func composite(_ layer: [UInt8], over base: inout [UInt8]) {
+        var offset = 0
+        while offset + 3 < base.count && offset + 3 < layer.count {
+            let inverse = 255 - Int(layer[offset + 3])
+            for channel in 0..<4 {
+                base[offset + channel] = UInt8(min(255, Int(layer[offset + channel]) + Int(base[offset + channel]) * inverse / 255))
+            }
+            offset += 4
+        }
     }
 
     /// La planche d'une entrée : `Texture` quand elle est remplie (le

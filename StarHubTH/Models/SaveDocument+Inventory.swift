@@ -40,10 +40,15 @@ extension SaveDocument {
             let xsiType = node.attribute(forName: "xsi:type")?.stringValue ?? ""
             func child(_ name: String) -> String? { node.elements(forName: name).first?.stringValue }
             let bigCraftable = child("bigCraftable") == "true"
-            if xsiType == "Object" {
-                return InventoryItem(slotIndex: index, itemId: child("itemId") ?? "Unknown", name: child("name") ?? "Unknown",
-                                     stack: Int(child("stack") ?? "1") ?? 1, isObject: true, isBigCraftable: bigCraftable,
-                                     quality: Int(child("quality") ?? "0") ?? 0)
+            if xsiType == "Object" || xsiType == "ColoredObject" {
+                var item = InventoryItem(slotIndex: index, itemId: child("itemId") ?? "Unknown", name: child("name") ?? "Unknown",
+                                         stack: Int(child("stack") ?? "1") ?? 1, isObject: true, isBigCraftable: bigCraftable,
+                                         quality: Int(child("quality") ?? "0") ?? 0)
+                if xsiType == "ColoredObject" {
+                    item.color = tint(of: node.elements(forName: "color").first)
+                    item.tintsBase = child("colorSameIndexAsParentSheetIndex") == "true"
+                }
+                return item
             }
             if node.attribute(forName: "xsi:nil")?.stringValue == "true" { return InventoryItem.empty(slot: index) }
             // Armes, anneaux… : nom affiché seulement, jamais réécrits.
@@ -52,6 +57,13 @@ extension SaveDocument {
             return InventoryItem(slotIndex: index, itemId: child("itemId") ?? "", name: displayName, stack: 1,
                                  isObject: false, isBigCraftable: bigCraftable)
         }
+    }
+
+    /// La couleur d'un `<color>` ; `nil` si un canal manque ou sort de 0…255.
+    private static func tint(of node: XMLElement?) -> ItemTint? {
+        func channel(_ name: String) -> UInt8? { node?.elements(forName: name).first?.stringValue.flatMap { UInt8($0) } }
+        guard let r = channel("R"), let g = channel("G"), let b = channel("B"), let a = channel("A") else { return nil }
+        return ItemTint(r: r, g: g, b: b, a: a)
     }
 
     /// Quantité (au moins 1 : 0 ou moins ne s'écrit pas) et identifiant d'un objet, case vidée pour un objet sans nom.
