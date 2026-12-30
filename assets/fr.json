@@ -2907,5 +2907,6 @@
   "quarantine_reason_apple_double": "Fichier AppleDouble",
   "quarantine_reason_empty_folder": "Dossier vide",
   "quarantine_reason_orphan_folder": "Sans manifest.json",
-  "quarantine_reason_nested_mods": "Dossier Mods imbriqué"
+  "quarantine_reason_nested_mods": "Dossier Mods imbriqué",
+  "saves_label_value": "%@ : %@"
 }

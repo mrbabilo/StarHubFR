@@ -2907,5 +2907,6 @@
   "quarantine_reason_apple_double": "macOS resource file",
   "quarantine_reason_empty_folder": "Empty folder",
   "quarantine_reason_orphan_folder": "Missing manifest.json",
-  "quarantine_reason_nested_mods": "Nested Mods folder"
+  "quarantine_reason_nested_mods": "Nested Mods folder",
+  "saves_label_value": "%@: %@"
 }

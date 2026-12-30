@@ -103,7 +103,7 @@ struct SaveEditorView: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(SaveRow.moneyText(save.money))
                             .font(.headline.monospacedDigit())
-                        Text("\(localization.L(L10n.Saves.totalMoneyEarned)): \(SaveRow.moneyText(save.totalMoneyEarned))")
+                        Text(String(format: localization.L(L10n.Saves.labelValue), localization.L(L10n.Saves.totalMoneyEarned), SaveRow.moneyText(save.totalMoneyEarned)))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }

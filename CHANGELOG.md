@@ -15,6 +15,9 @@ where the exact log format was verified.
 ### Changed
 
 - Performance overlap warnings: UltraSmooth and Stardropium now share 23 patched methods instead of 21 (crafting ingredient check and collision test), measured on UltraSmooth 2.9.23, Radiance 2.5.2 and Stardropium 0.4.0.
+- Profiles, quarantine, recoverable files, config backups and install backups are now native sortable macOS tables, with context menus and double-click actions (contributed by JordanQD, #10).
+- The mod config editor and the save editor now use grouped macOS forms (contributed by JordanQD, #11).
+- A profile anomaly is shown as a warning icon with its explanation; clicking it opens a menu naming the fix instead of applying it straight away.
 
 ## [1.75.0] - 2026-12-27
 

@@ -29,7 +29,7 @@ struct SaveEditorInventorySection: View {
                             Text(session.displayName(item))
                                 .lineLimit(1)
                             if !item.itemId.isEmpty {
-                                Text("\(localization.L(L10n.Saves.itemId)): \(item.itemId)")
+                                Text(String(format: localization.L(L10n.Saves.labelValue), localization.L(L10n.Saves.itemId), item.itemId))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
