@@ -1,122 +1,95 @@
 import SwiftUI
 
-/// Les fichiers qu'une mise à jour de mod a emportés, et qu'une sauvegarde peut
-/// rendre — sans restaurer le mod entier.
-///
-/// Une mise à jour écrase le dossier du mod : elle emporte ce que l'auteur ne
-/// redistribue pas, la traduction française installée à la main en premier.
-/// Mesuré sur le parc de référence le 2026-08-24 : **10 `i18n/fr.json`** ne
-/// vivent plus que dans une sauvegarde.
-///
-/// Segment « Fichiers récupérables » de `BackupsView` depuis I-T8 (feuille
-/// ouverte depuis les sauvegardes d'installation auparavant).
+/// Finder-style table for files lost during mod updates that can still be
+/// recovered from installation backups.
 struct RecoverableFilesView: View {
     var viewModel: StarHubTHViewModel
     @ObservedObject var localization: LocalizationStore
 
-    /// Le fichier dont l'aperçu est déplié. Un seul à la fois : la lecture se
-    /// fait à l'ouverture, et il n'y a pas de raison d'en tenir dix en mémoire.
+    @State private var search = ""
+    @FocusState private var searchFocused: Bool
     @State private var previewing: RecoverableFile?
     @State private var previewText = ""
     @State private var comparing: RecoverableFile?
-    /// Les seules copies de l'Entretien que le scanner ne liste pas (I-T8) :
-    /// sessions plus anciennes, autres chemins, mods désinstallés. Celles
-    /// dont le mod vit encore se remettent comme les autres (`resolved`).
     @State private var soleCopies: [MaintenanceInventory.SoleCopyFile] = []
     @State private var resolved: [String: RecoverableFile] = [:]
-    /// N-11 — le dossier du mod dont la fiche a mené ici ; `nil` = tout.
     @State private var modFilter: String?
+    @State private var selection: Set<String> = []
 
-    private var shownFiles: [RecoverableFile] {
-        viewModel.recoverableFiles.filter { modFilter == nil || $0.folderName == modFilter }
+    private struct TableRowItem: Identifiable {
+        enum Kind {
+            case recoverable(RecoverableFile)
+            case gone(MaintenanceInventory.SoleCopyFile)
+        }
+        let id: String
+        let modName: String
+        let relativePath: String
+        let kind: Kind
     }
-    private var shownSoleCopies: [MaintenanceInventory.SoleCopyFile] {
-        soleCopies.filter { modFilter == nil || $0.modFolder == modFilter }
+
+    private var trimmedSearch: String {
+        search.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var allRows: [TableRowItem] {
+        var result: [TableRowItem] = []
+        for file in viewModel.recoverableFiles where modFilter == nil || file.folderName == modFilter {
+            result.append(TableRowItem(id: "r:\(file.id)", modName: file.modName,
+                                       relativePath: file.relativePath, kind: .recoverable(file)))
+        }
+        for copy in soleCopies where modFilter == nil || copy.modFolder == modFilter {
+            if let file = resolved[copy.id] {
+                result.append(TableRowItem(id: "sr:\(file.id)", modName: file.modName,
+                                           relativePath: file.relativePath, kind: .recoverable(file)))
+            } else {
+                result.append(TableRowItem(id: "g:\(copy.id)", modName: copy.modFolder,
+                                           relativePath: copy.relativePath, kind: .gone(copy)))
+            }
+        }
+        return result
+    }
+
+    private var filteredRows: [TableRowItem] {
+        let needle = trimmedSearch
+        guard !needle.isEmpty else { return allRows }
+        return allRows.filter {
+            $0.modName.localizedCaseInsensitiveContains(needle)
+                || $0.relativePath.localizedCaseInsensitiveContains(needle)
+        }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Le titre de la page et du segment suffit : reste ce qui le
-            // précise — pourquoi ces fichiers ne vivent plus qu'en sauvegarde.
-            Label(localization.L(L10n.Recovery.note), systemImage: "info.circle.fill")
-                .font(AppDesign.Font.footnote)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, AppDesign.Spacing.xl)
-                .padding(.vertical, AppDesign.Spacing.sm)
-
+            noteAndSearchBar
             Divider()
-
-            if let modFilter {
-                SplitRow {
-                    Text(String(format: localization.L(L10n.Recovery.filteredOn), modFilter))
-                        .font(AppDesign.Font.footnote(.medium))
-                } trailing: {
-                    let showAll = localization.L(L10n.Recovery.showAll)
-                    Button(showAll) { self.modFilter = nil }
-                        .buttonStyle(.link).clickableCursor().focusRing(cornerRadius: 4)
-                        .font(AppDesign.Font.footnote).help(showAll)
-                }
-                .padding(.horizontal, AppDesign.Spacing.xl)
-                .padding(.vertical, AppDesign.Spacing.sm)
-                Divider()
-            }
 
             if viewModel.isScanningRecoverableFiles
                 || (viewModel.maintenanceReport == nil && viewModel.maintenanceStore.isBuilding) {
-                centered { ProgressView() }
-            } else if shownFiles.isEmpty && shownSoleCopies.isEmpty {
-                centered {
-                    Text(localization.L(L10n.Recovery.empty))
-                        .font(AppDesign.Font.caption)
-                        .foregroundColor(.secondary)
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if allRows.isEmpty {
+                ContentUnavailableView {
+                    Label(localization.L(L10n.Recovery.empty), systemImage: "checkmark.circle")
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if filteredRows.isEmpty {
+                ContentUnavailableView {
+                    Label(String(format: localization.L(L10n.ModInstall.backupsNoMatch), trimmedSearch),
+                          systemImage: "magnifyingglass")
+                } actions: {
+                    Button(localization.L(L10n.Discovery.clearSearch)) { search = "" }
+                        .buttonStyle(.bordered)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                BackToTopScrollView(localization) {
-                    // Une carte, lignes paresseuses : les seules copies de
-                    // l'Entretien peuvent se compter par dizaines.
-                    LazyVStack(spacing: 0) {
-                        ForEach(shownFiles) { file in
-                            row(file)
-                            if previewing?.id == file.id { preview }
-                            Divider().padding(.leading, 20)
-                        }
-                        ForEach(shownSoleCopies) { copy in
-                            if let file = resolved[copy.id] {
-                                row(file)
-                                if previewing?.id == file.id { preview }
-                            } else {
-                                goneRow(copy)
-                            }
-                            Divider().padding(.leading, 20)
-                        }
-                    }
-                    .cardSurface(padding: 0)
-                    .padding(AppDesign.Spacing.xl)
-                }
+                filesTable
             }
 
-            Divider()
-
-            HStack {
-                let refresh = localization.L(L10n.ModInstall.refreshBackups)
-                Button {
-                    viewModel.scanRecoverableFiles()
-                    viewModel.buildMaintenanceReport()
-                } label: {
-                    Label(refresh, systemImage: "arrow.clockwise")
-                }
-                .help(refresh)
-                .disabled(viewModel.isScanningRecoverableFiles)
-                Spacer()
-            }
-            .padding(AppDesign.Spacing.lg)
+            statusBar
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             if viewModel.recoverableFiles.isEmpty { viewModel.scanRecoverableFiles() }
-            // Garde anti-chevauchement dans `buildMaintenanceReport` ; le
-            // rapport déjà posé sert pendant la refonte.
             viewModel.buildMaintenanceReport()
             refreshSoleCopies()
             consumePendingFocus()
@@ -130,104 +103,232 @@ struct RecoverableFilesView: View {
                 localization: localization,
                 file: file,
                 isPresented: Binding(get: { comparing != nil },
-                                     set: { if !$0 { comparing = nil } }))
+                                     set: { if !$0 { comparing = nil } })
+            )
+        }
+        .sheet(item: $previewing) { file in
+            previewSheet(for: file)
         }
     }
 
-    private func centered<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack { Spacer(); content(); Spacer() }
-            .frame(maxWidth: .infinity)
-    }
+    // MARK: - Header & Table
 
-    private func row(_ file: RecoverableFile) -> some View {
-        let compare = localization.L(L10n.Recovery.compareKeys)
-        let preview = localization.L(L10n.Recovery.preview)
-        let recover = localization.L(L10n.Recovery.recover)
-        return SplitRow(spacing: AppDesign.Spacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(file.modName)
-                    .font(AppDesign.Font.body)
-                    .truncatedHelp(file.modName, mode: .middle)
-                WrapHStack(spacing: 6, lineSpacing: AppDesign.Spacing.xs) {
-                    Text(file.relativePath)
-                        .font(AppDesign.Font.monoIconXS)
-                        .truncatedHelp(file.relativePath, mode: .middle)
-                    Text(reasonLabel(file.reason))
-                        .font(AppDesign.Font.iconXS)
-                        .foregroundColor(AppDesign.Color.warning)
-                }
-                .foregroundColor(.secondary)
-            }
-        } trailing: {
-            // Un fichier de traduction se compare clé à clé : le remplacer en
-            // entier coûterait au traducteur ce qu'il a écrit depuis.
-            AdaptiveLabels {
-                HStack(spacing: AppDesign.Spacing.sm) {
-                    if file.relativePath.hasPrefix("i18n/") {
-                        Button { comparing = file } label: {
-                            Label(compare, systemImage: "arrow.left.arrow.right")
+    private var noteAndSearchBar: some View {
+        VStack(alignment: .leading, spacing: AppDesign.Spacing.xs) {
+            Label(localization.L(L10n.Recovery.note), systemImage: "info.circle.fill")
+                .font(AppDesign.Font.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: AppDesign.Spacing.sm) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .font(AppDesign.Font.footnote)
+                        .foregroundStyle(.secondary)
+                    TextField(localization.L(L10n.ModInstall.backupsSearch), text: $search)
+                        .textFieldStyle(.plain)
+                        .font(AppDesign.Font.caption)
+                        .searchFieldShortcut($searchFocused)
+                    if !search.isEmpty {
+                        Button { search = "" } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(AppDesign.Font.footnote)
+                                .foregroundStyle(.secondary)
                         }
-                        .buttonStyle(.bordered).focusRing(cornerRadius: 5).help(compare)
-                    }
-                    // L'aperçu avant l'écriture : on n'écrase pas un fichier du dossier
-                    // d'un mod sans avoir montré ce qu'on y met.
-                    Button { togglePreview(file) } label: {
-                        Label(preview, systemImage: "eye")
-                    }
-                    .buttonStyle(.bordered).focusRing(cornerRadius: 5).help(preview)
-                    // Rien à remplacer quand le fichier installé n'a rien perdu : le
-                    // proposer inviterait à écraser le plus récent par le plus ancien.
-                    if file.reason != .translationDiffers {
-                        Button { viewModel.recoverFile(file) } label: {
-                            Label(recover, systemImage: "arrow.uturn.backward")
-                        }
-                        .buttonStyle(.borderedProminent).focusRing(cornerRadius: 5).help(recover)
+                        .buttonStyle(.plain)
+                        .iconHelp(localization.L(L10n.Discovery.clearSearch))
                     }
                 }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 6)
+                    .fill(Color(nsColor: .controlBackgroundColor)))
+
+                Button {
+                    viewModel.scanRecoverableFiles()
+                    viewModel.buildMaintenanceReport()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .buttonStyle(.bordered).focusRing(cornerRadius: 5)
                 .controlSize(.small)
-                .pointingHandCursor()
+                .disabled(viewModel.isScanningRecoverableFiles)
+                .iconHelp(localization.L(L10n.ModInstall.refreshBackups))
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
+        .padding(.horizontal, AppDesign.Spacing.xl)
+        .padding(.vertical, AppDesign.Spacing.sm)
     }
 
-    /// Le mod n'est plus installé : rien où remettre le fichier, on le montre.
-    private func goneRow(_ copy: MaintenanceInventory.SoleCopyFile) -> some View {
-        let reveal = localization.L(L10n.Maintenance.actionReveal)
-        return SplitRow(spacing: AppDesign.Spacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(copy.modFolder)
-                    .font(AppDesign.Font.body)
-                    .truncatedHelp(copy.modFolder, mode: .middle)
-                WrapHStack(spacing: 6, lineSpacing: AppDesign.Spacing.xs) {
-                    Text(copy.relativePath)
-                        .font(AppDesign.Font.monoIconXS)
-                        .truncatedHelp(copy.relativePath, mode: .middle)
-                    Text(localization.L(L10n.Maintenance.reasonGone))
-                        .font(AppDesign.Font.iconXS)
-                        .foregroundColor(AppDesign.Color.warning)
+    private var filesTable: some View {
+        let rows = filteredRows
+        let byId = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
+
+        return Table(rows, selection: $selection) {
+            TableColumn(localization.L(L10n.Mods.tableName)) { row in
+                HStack(spacing: 7) {
+                    Image(systemName: "doc.text")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 16, alignment: .center)
+                    Text(row.modName)
+                        .font(AppDesign.Font.body(.medium))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
-                .foregroundColor(.secondary)
+                .help(row.modName)
             }
-        } trailing: {
-            Button {
-                if let path = viewModel.maintenanceProtectedFilePath(session: copy.session,
-                                                              relativePath: copy.relativePath) {
-                    viewModel.revealProtectedBackup(atPath: path)
+            .width(min: 140, ideal: 200)
+
+            TableColumn(localization.L(L10n.Backups.segmentFiles)) { row in
+                Text(row.relativePath)
+                    .font(AppDesign.Font.monoIconXS)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(row.relativePath)
+            }
+            .width(min: 120, ideal: 190)
+
+            TableColumn(localization.L(L10n.Mods.tableType)) { row in
+                let label: String = switch row.kind {
+                case .recoverable(let file): reasonLabel(file.reason)
+                case .gone: localization.L(L10n.Maintenance.reasonGone)
                 }
-            } label: {
-                Label(reveal, systemImage: "folder")
+                Text(label)
+                    .font(AppDesign.Font.footnote)
+                    .foregroundStyle(AppDesign.Color.warning)
+                    .lineLimit(1)
+                    .help(label)
             }
-            .buttonStyle(.bordered).focusRing(cornerRadius: 5)
-            .controlSize(.small).help(reveal)
-            .pointingHandCursor()
+            .width(min: 95, ideal: 130)
+
+            TableColumn("") { row in
+                HStack(spacing: 6) {
+                    Spacer(minLength: 0)
+                    switch row.kind {
+                    case .recoverable(let file):
+                        if file.relativePath.hasPrefix("i18n/") {
+                            Button { comparing = file } label: {
+                                Image(systemName: "arrow.left.arrow.right")
+                            }
+                            .buttonStyle(.borderless)
+                            .iconHelp(localization.L(L10n.Recovery.compareKeys))
+                        }
+                        Button { openPreview(file) } label: {
+                            Image(systemName: "eye")
+                        }
+                        .buttonStyle(.borderless)
+                        .iconHelp(localization.L(L10n.Recovery.preview))
+
+                        if file.reason != .translationDiffers {
+                            Button { viewModel.recoverFile(file) } label: {
+                                Image(systemName: "arrow.uturn.backward")
+                            }
+                            .buttonStyle(.borderless)
+                            .iconHelp(localization.L(L10n.Recovery.recover))
+                        }
+                    case .gone(let copy):
+                        Button {
+                            if let path = viewModel.maintenanceProtectedFilePath(
+                                session: copy.session, relativePath: copy.relativePath) {
+                                viewModel.revealProtectedBackup(atPath: path)
+                            }
+                        } label: {
+                            Image(systemName: "folder")
+                        }
+                        .buttonStyle(.borderless)
+                        .iconHelp(localization.L(L10n.Maintenance.actionReveal))
+                    }
+                }
+            }
+            .width(min: 72, ideal: 84, max: 96)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
+        .contextMenu(forSelectionType: String.self) { ids in
+            if ids.count == 1, let id = ids.first, let row = byId[id] {
+                switch row.kind {
+                case .recoverable(let file):
+                    if file.relativePath.hasPrefix("i18n/") {
+                        Button(localization.L(L10n.Recovery.compareKeys)) { comparing = file }
+                    }
+                    Button(localization.L(L10n.Recovery.preview)) { openPreview(file) }
+                    if file.reason != .translationDiffers {
+                        Divider()
+                        Button(localization.L(L10n.Recovery.recover)) { viewModel.recoverFile(file) }
+                    }
+                case .gone(let copy):
+                    Button(localization.L(L10n.Maintenance.actionReveal)) {
+                        if let path = viewModel.maintenanceProtectedFilePath(
+                            session: copy.session, relativePath: copy.relativePath) {
+                            viewModel.revealProtectedBackup(atPath: path)
+                        }
+                    }
+                }
+            }
+        } primaryAction: { ids in
+            guard ids.count == 1, let id = ids.first, let row = byId[id] else { return }
+            if case .recoverable(let file) = row.kind {
+                openPreview(file)
+            }
+        }
     }
 
-    /// N-11 : filtrer sur le mod de la fiche, une fois (patron I-T5).
+    // MARK: - Status Bar & Preview Sheet
+
+    private var statusBar: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: AppDesign.Spacing.sm) {
+                Text(String(format: localization.L(L10n.ModConfigBackups.filesCount), filteredRows.count))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                if let modFilter {
+                    Button { self.modFilter = nil } label: {
+                        Label(modFilter, systemImage: "xmark.circle.fill")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .help(localization.L(L10n.Recovery.showAll))
+                }
+                Spacer()
+            }
+            .padding(.horizontal, AppDesign.Spacing.xl)
+            .padding(.vertical, AppDesign.Spacing.xs)
+        }
+        .background(.bar)
+    }
+
+    private func previewSheet(for file: RecoverableFile) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(file.modName).font(AppDesign.Font.headline)
+                    Text(file.relativePath)
+                        .font(AppDesign.Font.monoFootnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(localization.L(L10n.Main.close)) { previewing = nil }
+                    .keyboardShortcut(.cancelAction)
+            }
+            .padding(AppDesign.Spacing.lg)
+
+            Divider()
+
+            ScrollView {
+                Text(previewText)
+                    .font(AppDesign.Font.monoFootnote)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(AppDesign.Spacing.lg)
+            }
+            .background(Color(nsColor: .textBackgroundColor))
+        }
+        .frame(minWidth: 520, minHeight: 360)
+    }
+
+    // MARK: - Helpers
+
     private func consumePendingFocus() {
         guard let folder = viewModel.navigationStore.pendingBackupsFocus else { return }
         modFilter = folder
@@ -241,31 +342,10 @@ struct RecoverableFilesView: View {
         resolved = viewModel.maintenanceRecoverableFiles(soleCopies)
     }
 
-    private var preview: some View {
-        ScrollView {
-            Text(previewText)
-                .font(AppDesign.Font.monoFootnote)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(AppDesign.Spacing.md)
-        }
-        .frame(height: 180)
-        .background(Color(nsColor: .textBackgroundColor))
-        .padding(.horizontal, 20)
-        .padding(.bottom, 10)
-    }
-
-    private func togglePreview(_ file: RecoverableFile) {
-        if previewing?.id == file.id {
-            previewing = nil
-            previewText = ""
-            return
-        }
-        previewing = file
-        // Tronqué : un `fr.json` de mod dépasse les vingt mille caractères, et
-        // l'aperçu sert à reconnaître le fichier, pas à le relire en entier.
+    private func openPreview(_ file: RecoverableFile) {
         let raw = (try? String(contentsOfFile: file.backupPath, encoding: .utf8)) ?? ""
-        previewText = raw.count > 4000 ? String(raw.prefix(4000)) + "\n…" : raw
+        previewText = raw.count > 8000 ? String(raw.prefix(8000)) + "\n…" : raw
+        previewing = file
     }
 
     private func reasonLabel(_ reason: RecoveryReason) -> String {

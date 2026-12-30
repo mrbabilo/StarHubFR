@@ -2921,3 +2921,14 @@
 "a11y_translation_update_choice" = "French translation during the update";
 "a11y_load_detail" = "Load shown";
 "a11y_keybind_plan_include" = "Include the move for %@";
+"mods_table_enabled" = "Active";
+"mods_table_name" = "Name";
+"mods_table_type" = "Type";
+"quarantine_col_reason" = "Reason";
+"quarantine_col_date" = "Date";
+"quarantine_reason_os_junk_file" = "OS metadata file";
+"quarantine_reason_os_junk_folder" = "OS junk folder";
+"quarantine_reason_apple_double" = "macOS resource file";
+"quarantine_reason_empty_folder" = "Empty folder";
+"quarantine_reason_orphan_folder" = "Missing manifest.json";
+"quarantine_reason_nested_mods" = "Nested Mods folder";

@@ -2920,5 +2920,16 @@
   "a11y_config_backups_grouping": "Regrouper les sauvegardes par",
   "a11y_translation_update_choice": "Traduction française pendant la mise à jour",
   "a11y_load_detail": "Chargement affiché",
-  "a11y_keybind_plan_include": "Inclure le déplacement de %@"
+  "a11y_keybind_plan_include": "Inclure le déplacement de %@",
+  "mods_table_enabled": "Actif",
+  "mods_table_name": "Nom",
+  "mods_table_type": "Type",
+  "quarantine_col_reason": "Motif",
+  "quarantine_col_date": "Date",
+  "quarantine_reason_os_junk_file": "Fichier système",
+  "quarantine_reason_os_junk_folder": "Dossier système",
+  "quarantine_reason_apple_double": "Fichier AppleDouble",
+  "quarantine_reason_empty_folder": "Dossier vide",
+  "quarantine_reason_orphan_folder": "Sans manifest.json",
+  "quarantine_reason_nested_mods": "Dossier Mods imbriqué"
 }

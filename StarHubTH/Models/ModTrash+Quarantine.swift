@@ -29,6 +29,9 @@ extension ModTrash {
         /// Pourquoi le réparateur l'a écarté, lu dans le rapport persistant du
         /// `_Trash_` ; vide pour une quarantaine d'avant ce rapport.
         var reasons: [String] = []
+        /// Types structurés du rapport persistant, pour l'affichage localisé
+        /// dans la colonne « Motif ».
+        var kinds: [ModFolderRepairer.Item.Kind] = []
 
         var id: String { folder + "/" + name }
     }
@@ -57,11 +60,11 @@ extension ModTrash {
                     && fm.fileExists(atPath: (modsPath as NSString).appendingPathComponent(name))
                 // Rattachement par la première composante du chemin relatif :
                 // le réparateur recrée ce chemin sous le `_Trash_`.
-                let reasons = saved
-                    .filter { $0.relativePath.split(separator: "/").first.map(String.init) == name }
-                    .map(\.reason)
+                let matched = saved.filter { $0.relativePath.split(separator: "/").first.map(String.init) == name }
+                let reasons = matched.map(\.reason)
+                let kinds = matched.map(\.kind)
                 return QuarantineEntry(folder: folder, name: name, removedItems: removedItems,
-                                       stillInMods: stillInMods, date: date, reasons: reasons)
+                                       stillInMods: stillInMods, date: date, reasons: reasons, kinds: kinds)
             }
         }
     }
