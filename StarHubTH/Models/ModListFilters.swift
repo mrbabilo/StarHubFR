@@ -109,18 +109,13 @@ final class ModListState: ObservableObject {
 }
 
 /// Le cadrage courant de la liste des mods : ce qu'on cherche, ce qu'on filtre,
-/// comment on trie, où on en est dans la pagination.
+/// comment on trie. La liste est continue (AGENTS §6) : plus de page à suivre,
+/// le champ `page` et ses remises à 1 ont été retirés le 2026-12-30.
 ///
 /// Porté par le ViewModel plutôt que par des `@State` de `ModListView` : SwiftUI
 /// détruit l'état local d'une vue quand elle quitte l'écran, si bien qu'un
-/// aller-retour vers l'onglet Diagnostic remettait la liste à zéro — tri,
-/// filtres et page compris.
-///
-/// La remise à la page 1 est portée par le type et non par la vue. Elle y vivait
-/// sous la forme de cinq `.onChange` séparés, un par critère : ajouter un
-/// sixième filtre sans son `.onChange` laissait l'utilisateur sur une page qui
-/// n'existe plus dans le résultat filtré, c'est-à-dire devant une liste vide.
-/// Ici l'oubli n'est plus possible.
+/// aller-retour vers l'onglet Diagnostic remettait la liste à zéro — tri et
+/// filtres compris.
 ///
 /// Les enums de cadrage ci-dessus vivaient dans `ModListView.swift` : ils
 /// remontaient dans `Models/` (F1 — la règle « chaque axe extrait ce qu'il
@@ -129,48 +124,26 @@ final class ModListState: ObservableObject {
 /// porte des `Color` SwiftUI — est levé en listant `NexusCategory` dans le
 /// module : `AppDesignCore` y prouve déjà que SwiftUI y compile.
 struct ModListFilters: Equatable {
-    var search: String = "" {
-        didSet { if search != oldValue { page = 1 } }
-    }
-    var scope: ModFilter = .all {
-        didSet { if scope != oldValue { page = 1 } }
-    }
-    var category: CategoryScope = .all {
-        didSet { if category != oldValue { page = 1 } }
-    }
-    var configOnly: Bool = false {
-        didSet { if configOnly != oldValue { page = 1 } }
-    }
+    var search: String = ""
+    var scope: ModFilter = .all
+    var category: CategoryScope = .all
+    var configOnly: Bool = false
     /// N'afficher que les mods marqués d'une étoile.
-    var favoritesOnly: Bool = false {
-        didSet { if favoritesOnly != oldValue { page = 1 } }
-    }
+    var favoritesOnly: Bool = false
     /// N'afficher que les mods « à écarter ». Filtre **positif** : par
     /// défaut tout le monde passe, seuls les blacklistés restent quand il
     /// est actif. Le mod grisé se laisse toujours trouver sans ce filtre.
-    var blacklistedOnly: Bool = false {
-        didSet { if blacklistedOnly != oldValue { page = 1 } }
-    }
-    var frenchTranslation: FrenchTranslationScope = .off {
-        didSet { if frenchTranslation != oldValue { page = 1 } }
-    }
+    var blacklistedOnly: Bool = false
+    var frenchTranslation: FrenchTranslationScope = .off
     /// N'afficher que les mods dont l'impact mesuré est élevé, ou élevé et
     /// moyen (D5-C). La classe vient de l'historique de la sonde : tant que
     /// `ModImpactStore` n'a pas lu, la carte est vide et le filtre actif ne
     /// montrerait rien — la liste déclenche la lecture au premier affichage.
-    var impactScope: ImpactScope = .off {
-        didSet { if impactScope != oldValue { page = 1 } }
-    }
-    /// Le tri ne remet **pas** à la page 1 : réordonner ne change pas le nombre
-    /// de résultats, et repartir du début ferait perdre sa place à qui compare
-    /// deux tris sur une liste de plusieurs centaines de mods.
+    var impactScope: ImpactScope = .off
     var sort: ModSortOrder = .name
 
-    /// Page courante (1-based).
-    var page: Int = 1
-
     /// Cause unique lisible par l'état vide, ou combinaison si plusieurs axes
-    /// sont actifs. `sort` et `page` n'amincissent pas le résultat.
+    /// sont actifs. `sort` n'amincit pas le résultat.
     var emptyCause: ModListEmptyCause? {
         var causes: [ModListEmptyCause] = []
         if !search.isEmpty { causes.append(.search(search)) }
@@ -195,7 +168,6 @@ struct ModListFilters: Equatable {
         blacklistedOnly = false
         frenchTranslation = .off
         impactScope = .off
-        page = 1
     }
 
     /// Ramène la liste à un état où un mod donné est forcément visible : tout
@@ -210,9 +182,5 @@ struct ModListFilters: Equatable {
         frenchTranslation = .off
         impactScope = .off
         search = searchTerm
-        // Pas redondant avec le `didSet` de `search` : sauter deux fois vers le
-        // même mod laisse `search` inchangé, donc son `didSet` ne se déclenche
-        // pas — et sans cette ligne on resterait sur une page où il n'est pas.
-        page = 1
     }
 }
