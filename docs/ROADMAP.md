@@ -670,6 +670,9 @@ source renommée `StarHub/`, projet Xcode, `Localizable.xcstrings` — aucun
 commit ne se reprend tel quel. Les vues en `Table` (sauvegardes, quarantaine,
 profils), le toast d'installation et l'éditeur de config en `Form` groupé
 lui sont demandés en PR ciblées ; les trois idées ci-dessous restent à peser.
+**Reçues le 2026-12-30** : PR #10 (tables natives) et #11 (`Form` groupé,
+config et sauvegardes) intégrées avec correctifs (`773695b3`…`0b8e435e`),
+PR fermées ; le toast d'installation n'est pas encore proposé.
 
 - [ ] **G-T4 — Fiche Nexus en ligne enrichie** *(fork `20e483eb`)*. Mods
       recommandés (même auteur, même catégorie) et pile de fiches en ligne
