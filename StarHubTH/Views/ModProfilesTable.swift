@@ -50,14 +50,28 @@ struct ModProfilesTable: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if let anomaly = viewModel.profileAnomaly(for: row.profile) {
-                        Button {
-                            viewModel.remedy(anomaly, for: row.profile)
+                        // Le remède peut déplacer des dossiers de mods : le clic ouvre
+                        // un menu qui nomme l'anomalie et l'action, jamais le remède direct.
+                        let text = anomaly.textKeys
+                        Menu {
+                            Section(localization.L(text.label)) {
+                                Button(localization.L(text.action)) {
+                                    viewModel.remedy(anomaly, for: row.profile)
+                                }
+                                .disabled(viewModel.isApplyingProfile)
+                            }
                         } label: {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(AppDesign.Color.warning)
                         }
-                        .buttonStyle(.borderless)
-                        .disabled(viewModel.isApplyingProfile)
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        // Cible 18×18 : le glyphe nu rendrait `.help` muet.
+                        .frame(width: 18, height: 18)
+                        .contentShape(.rect)
+                        .help(localization.L(text.label) + " — " + localization.L(text.help))
+                        .accessibilityLabel(localization.L(text.label))
                     }
                 }
                 .help(row.profile.name)
@@ -127,6 +141,13 @@ struct ModProfilesTable: View {
         }
         .contextMenu(forSelectionType: UUID.self) { ids in
             if ids.count == 1, let id = ids.first, let row = byId[id] {
+                if let anomaly = viewModel.profileAnomaly(for: row.profile) {
+                    Button(localization.L(anomaly.textKeys.action)) {
+                        viewModel.remedy(anomaly, for: row.profile)
+                    }
+                    .disabled(viewModel.isApplyingProfile)
+                    Divider()
+                }
                 if !row.isActive {
                     Button(localization.L(L10n.Profiles.activate)) {
                         viewModel.applyProfile(id: row.id)
@@ -143,6 +164,20 @@ struct ModProfilesTable: View {
         } primaryAction: { ids in
             guard ids.count == 1, let id = ids.first, let row = byId[id] else { return }
             onOpenSheet(row.profile, .preview)
+        }
+    }
+}
+
+extension ProfileAnomaly {
+    /// Clés du libellé, de l'action et de l'aide (reprises de l'ancien `ProfileRow`).
+    var textKeys: (label: String, action: String, help: String) {
+        switch self {
+        case .interruptedApply:
+            (L10n.ProfileAnomaly.interrupted, L10n.ProfileAnomaly.interruptedAction, L10n.ProfileAnomaly.interruptedHelp)
+        case .incompletelyApplied:
+            (L10n.ProfileAnomaly.incomplete, L10n.ProfileAnomaly.incompleteAction, L10n.ProfileAnomaly.incompleteHelp)
+        case .configsDesynced:
+            (L10n.ProfileAnomaly.desync, L10n.ProfileAnomaly.desyncAction, L10n.ProfileAnomaly.desyncHelp)
         }
     }
 }
