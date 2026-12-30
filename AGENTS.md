@@ -132,6 +132,7 @@ Détail : `docs/agents/architecture.md` (avant toucher VM, scan, registre, cache
 - Travailler sur `main`. **Pousser uniquement sur demande explicite** ; fetch + rebase avant (autres sessions poussent).
 - Commits conventional (`feat:`, `fix:`, `chore:`, `docs:`), trailer nommant **modèle ayant réellement écrit** : `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>` (ou Sonnet, Haiku… selon modèle actif) ; GLM : `Co-Authored-By: GLM 5.3 <noreply@z.ai>`. Vérifier modèle actif (GLM via `glm.sh` affiche `sonnet`/`opus`).
 - `CHANGELOG.md` : Keep a Changelog ; `[Unreleased]` **intégrée à la prochaine release, jamais supprimée**.
+- PR externe : cherry-pick (auteur gardé) sur une branche locale, revue sécurité + gate + tests + contrôle à l'écran par l'auteur avant `main`, puis PR fermée avec commentaire des correctifs (exemple : #10, #11).
 - Release → skill `release`. Détail signature et release : `docs/agents/redaction-git-release.md`.
 
 ---
