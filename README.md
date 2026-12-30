@@ -73,7 +73,7 @@ La sonde StarHubFR, un petit mod SMAPI installé à votre demande, mesure le jeu
 *   **Le contenu d'un autre mod s'installe au bon endroit** — un fichier pour un framework (un sac *ItemBags*, par exemple) est placé dans son mod hôte : l'app affiche le chemin et sauvegarde d'abord le fichier existant.
 *   **Activer sans déplacer de fichiers** — un mod, une sélection (clic, ⌘, ⇧, ⌘A, puis Espace) ou tous à la fois. Les mods livrés avec SMAPI restent actifs.
 *   **Corbeille d'une sélection** — un seul lot, restaurable en bloc ; la confirmation indique les mods actifs qui en dépendent. Impossible quand le jeu est ouvert.
-*   **Profils** — plusieurs ensembles de mods, un clic pour passer de l'un à l'autre. Vous pouvez voir ce qu'un profil changerait avant de l'activer ; une pastille signale un profil appliqué à moitié ou interrompu, avec la marche à suivre.
+*   **Profils** — plusieurs ensembles de mods, un clic pour passer de l'un à l'autre. Les profils se présentent en tableau triable (mods, problèmes, configs, traduction) ; vous pouvez voir ce qu'un profil changerait avant de l'activer. Un triangle signale un profil appliqué à moitié ou interrompu : son menu nomme le problème et propose la marche à suivre.
 *   **Revenir à un état antérieur** — l'app enregistre l'état de vos mods avant chaque activation groupée, recherche ou benchmark ; un clic suffit pour y revenir.
 *   **Vos propres groupes** — « Regrouper par » vos groupes ou par catégorie : bandeaux repliables, « Ranger dans » sur une ligne ou une sélection, tout un groupe activé ou mis en pause en une seule action. Un profil décrit un état, un groupe un rangement.
 *   **Une liste facile à trier** — catégories déduites du manifeste, filtres (configurables, « à écarter », non catégorisés…), tris par nom, auteur, approbations ou mise à jour la plus ancienne ; cadrages Tous, Activés, Désactivés, **Problèmes** et **Mises à jour**.
@@ -123,7 +123,7 @@ Chaque fiche a un onglet **Traduction** qui montre l'état réel du français et
 ### ⚙️ Configuration et sauvegardes
 
 *   **Éditeur de config** — arborescence de réglages typés avec recherche, ou JSON brut validé en direct ; listes déroulantes avec les libellés traduits du mod. Quand le mod déclare ses réglages au menu du jeu (GMCM ou Modern Config Menu), l'éditeur reprend ce menu : mêmes noms, mêmes sections, même ordre, l'aide sous chaque réglage. Il conserve ces informations quand le mod est en pause. Les clés d'API et mots de passe restent masqués.
-*   **Sauvegardes des mods** — avant chaque écrasement, plus vos `config.json` et `fr.json`, et les fichiers qu'une mise à jour a emportés. Les configurations sont classées par mod et peuvent être comparées avant restauration ; une sauvegarde supprimée va dans la Corbeille du Mac.
+*   **Sauvegardes des mods** — avant chaque écrasement, plus vos `config.json` et `fr.json`, et les fichiers qu'une mise à jour a emportés. Sauvegardes, quarantaine et fichiers récupérables s'affichent en tableaux macOS triables, avec menu contextuel ; les configurations se regroupent par mod ou par date et peuvent être comparées avant restauration ; une sauvegarde supprimée va dans la Corbeille du Mac.
 *   **Entretien** — l'espace disque occupé par StarHubFR, et « Libérer de la place » en une seule action (en conservant 1, 3 ou 5 sauvegardes par mod).
 *   **Parties** — détail, copie, suppression, et retouche de l'argent ou des statistiques ; avec PureBinarySave, la retouche est bien celle que le jeu charge.
 *   **Ce que vos mods laissent dans vos parties** — mesuré avant la mise en pause ; « Réactiver ces mods » réactive ceux dont une partie a besoin, et « Nettoyer… » retire les données de mods disparus, après une sauvegarde.
@@ -224,6 +224,10 @@ StarHubFR est publié sous [licence MIT](LICENSE) : forkez, modifiez, améliorez
 ### Remerciements
 
 StarHubFR s'appuie sur le travail de nombreux projets. La liste complète — API interrogées, fichiers lus, code repris, état de chacun — est tenue à jour dans [`docs/SOURCES.md`](docs/SOURCES.md).
+
+**Contributions**
+
+*   [**JordanQD**](https://github.com/JordanQD) — la refonte aux contrôles natifs de macOS : tableaux triables des profils, sauvegardes, quarantaine et fichiers récupérables (#10), formulaires groupés de l'éditeur de config et de l'éditeur de sauvegardes (#11), tirés de son fork [StarHub](https://github.com/JordanQD/StarHub) (MIT).
 
 **Le jeu**
 

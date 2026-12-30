@@ -68,7 +68,7 @@ Un **profil** décrit un **état** : quels mods sont actifs. Un **groupe** décr
 
 **Prévisualiser un profil.** Cliquez la colonne **Mods** d'un profil (ou **Aperçu…** dans son menu) pour voir ce que son activation changerait : les mods qui seraient activés, ceux qui seraient mis en pause, et les conflits qui apparaîtraient. Aucun dossier n'est modifié. La colonne **Configs** affiche les configurations enregistrées pour ce profil et permet de les comparer à celles du profil actif.
 
-**Profil appliqué incorrectement.** Si l'activation d'un profil n'est pas allée jusqu'au bout, une pastille orange l'indique sur sa ligne (« Application interrompue », « Appliqué à moitié » ou « Configs non réécrites »), avec un bouton pour corriger la situation.
+**Profil appliqué incorrectement.** Si l'activation d'un profil n'est pas allée jusqu'au bout, un triangle orange l'indique à côté de son nom ; survolez-le pour lire le problème (« Application interrompue », « Appliqué à moitié » ou « Configs non réécrites »), cliquez-le pour ouvrir le menu qui propose la correction. La même correction figure en tête du clic droit sur la ligne.
 
 **Groupes.** Dans **Gestion des mods**, « Regrouper par » vos groupes ou par catégorie. Un groupe se replie, s'active ou se met en pause d'un geste ; « Ranger dans » place une ligne ou une sélection dans un groupe.
 
