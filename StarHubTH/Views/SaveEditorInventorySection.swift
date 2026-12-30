@@ -23,43 +23,8 @@ struct SaveEditorInventorySection: View {
             ForEach(session.inventory.indices, id: \.self) { index in
                 let item = session.inventory[index]
                 if item.isObject || !item.name.isEmpty {
-                    HStack(spacing: 10) {
-                        ItemIconView(image: session.icon(item))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(session.displayName(item))
-                                .lineLimit(1)
-                            if !item.itemId.isEmpty {
-                                Text(String(format: localization.L(L10n.Saves.labelValue), localization.L(L10n.Saves.itemId), item.itemId))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Spacer(minLength: 12)
-                        if item.isObject {
-                            Text(localization.L(L10n.Saves.itemQuantity))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                            TextField("", value: $session.inventory[index].stack,
-                                      formatter: SlotQuantityFormat.formatter)
-                                .labelsHidden()
-                                .textFieldStyle(.roundedBorder)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 72)
-                        } else {
-                            Text(localization.L(L10n.Saves.nonObject))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
-                        Button(role: .destructive) {
-                            session.inventory[index] = InventoryItem.empty(slot: index)
-                        } label: {
-                            Image(systemName: "trash")
-                        }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(.secondary)
-                        .iconHelp(localization.L(L10n.Saves.clearSlotHint))
-                    }
-                    .padding(.vertical, 2)
+                    SaveSlotRow(item: $session.inventory[index], icon: session.icon(item),
+                                displayName: session.displayName(item), localization: localization)
                 }
             }
         }

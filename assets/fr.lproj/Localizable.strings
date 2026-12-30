@@ -2909,3 +2909,9 @@
 "quarantine_reason_orphan_folder" = "Sans manifest.json";
 "quarantine_reason_nested_mods" = "Dossier Mods imbriqué";
 "saves_label_value" = "%@ : %@";
+"saves_item_quality" = "Qualité";
+"saves_quality_normal" = "Normale";
+"saves_quality_silver" = "Argent";
+"saves_quality_gold" = "Or";
+"saves_quality_iridium" = "Iridium";
+"saves_quality_other" = "Autre (%d)";

@@ -12,6 +12,10 @@ where the exact log format was verified.
 
 ## [Unreleased]
 
+### Added
+
+- Save editor: item quality (normal, silver, gold, iridium) shown and editable for objects in the backpack and in chests.
+
 ### Changed
 
 - Performance overlap warnings: UltraSmooth and Stardropium now share 23 patched methods instead of 21 (crafting ingredient check and collision test), measured on UltraSmooth 2.9.23, Radiance 2.5.2 and Stardropium 0.4.0.

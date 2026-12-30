@@ -2908,5 +2908,11 @@
   "quarantine_reason_empty_folder": "Empty folder",
   "quarantine_reason_orphan_folder": "Missing manifest.json",
   "quarantine_reason_nested_mods": "Nested Mods folder",
-  "saves_label_value": "%@: %@"
+  "saves_label_value": "%@: %@",
+  "saves_item_quality": "Quality",
+  "saves_quality_normal": "Normal",
+  "saves_quality_silver": "Silver",
+  "saves_quality_gold": "Gold",
+  "saves_quality_iridium": "Iridium",
+  "saves_quality_other": "Other (%d)"
 }

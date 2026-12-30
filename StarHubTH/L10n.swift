@@ -291,6 +291,12 @@ enum L10n {
         
         static let inventoryEditor      = "saves_inventory_editor"
         static let itemQuantity         = "saves_item_quantity"
+        static let itemQuality          = "saves_item_quality"
+        static let qualityNormal        = "saves_quality_normal"
+        static let qualitySilver        = "saves_quality_silver"
+        static let qualityGold          = "saves_quality_gold"
+        static let qualityIridium       = "saves_quality_iridium"
+        static let qualityOther         = "saves_quality_other"
         static let itemId               = "saves_item_id"
         static let nonObject            = "saves_non_object"
         static let farmTypeBeach             = "saves_farm_type_beach"

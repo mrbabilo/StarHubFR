@@ -105,43 +105,8 @@ struct SaveChestsView: View {
 
     private func editableRow(chest index: Int, slot: Int) -> some View {
         let item = session.chests[index].items[slot]
-        return HStack(spacing: 10) {
-            ItemIconView(image: session.icon(item))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(session.displayName(item))
-                    .lineLimit(1)
-                if !item.itemId.isEmpty {
-                    Text(String(format: localization.L(L10n.Saves.labelValue), localization.L(L10n.Saves.itemId), item.itemId))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: 12)
-            if item.isObject {
-                Text(localization.L(L10n.Saves.itemQuantity))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                TextField("", value: $session.chests[index].items[slot].stack,
-                          formatter: SlotQuantityFormat.formatter)
-                    .labelsHidden()
-                    .textFieldStyle(.roundedBorder)
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 72)
-            } else {
-                Text(localization.L(L10n.Saves.nonObject))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            Button(role: .destructive) {
-                session.chests[index].items[slot] = InventoryItem.empty(slot: slot)
-            } label: {
-                Image(systemName: "trash")
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .iconHelp(localization.L(L10n.Saves.clearSlotHint))
-        }
-        .padding(.vertical, 2)
+        return SaveSlotRow(item: $session.chests[index].items[slot], icon: session.icon(item),
+                           displayName: session.displayName(item), localization: localization)
     }
 
     @ViewBuilder

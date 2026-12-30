@@ -807,8 +807,9 @@ dans le nôtre ([audit de leur code](SOURCES.md), notes hors dépôt
 `~/Outils/analyses/moonvalley/mecaniques.md` §4 et §8), **et** les parties
 PureBinarySave prises en compte et éditables. Idées seulement : MoonValley
 n'a pas de licence, tout se réécrit. Livré par parties : A (coffres),
-B (catalogue), C (icônes du jeu), D (objets des mods Content Patcher) ;
-suivante : E, qualité des objets (affichage et édition), plan à écrire.
+B (catalogue), C (icônes du jeu), D (objets des mods Content Patcher),
+E (qualité des objets du sac et des coffres, 2026-12-30 : étoile SF Symbol,
+la vraie étoile `LooseSprites/Cursors` reste à faire) ; suivante selon §8.5.
 
 À garder quoi qu'il arrive : pas de plafond de taille (le leur, 32 Mio,
 refuse la partie de 37,5 Mo de l'auteur), marque d'octets rendue (X21),
