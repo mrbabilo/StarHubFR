@@ -38,6 +38,7 @@ struct GameCatalog: Sendable {
         if item.isBigCraftable { return bigCraftables[Self.unqualified(item.itemId, "(BC)")] }
         if item.isObject { return objects[Self.unqualified(item.itemId, "(O)")] }
         guard let family = item.family else { return nil }
+        if family == .objectSprite { return objects[Self.unqualified(item.itemId, "(O)")] }
         return families[family]?[Self.unqualified(item.itemId)]
     }
 
@@ -206,6 +207,10 @@ extension GameCatalog {
         for (id, entry) in mods.bigCraftables where bigCraftables[id] == nil { bigCraftables[id] = entry }
         var modTextures = self.modTextures
         for (key, url) in mods.textures where modTextures[key] == nil { modTextures[key] = url }
+        var families = self.families
+        for (family, entries) in mods.families {
+            for (id, entry) in entries where families[family]?[id] == nil { families[family, default: [:]][id] = entry }
+        }
         return GameCatalog(objects: objects, bigCraftables: bigCraftables, modTextures: modTextures, families: families)
     }
 }

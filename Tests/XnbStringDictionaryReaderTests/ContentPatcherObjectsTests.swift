@@ -177,6 +177,50 @@ struct ContentPatcherObjectsTests {
         #expect(slashed.textures[ContentPatcherObjects.assetKey("Mods/Author.Mod/Objects")] == Self.location(png))
     }
 
+    @Test func hatsBootsAndFurnitureTextEntries() throws {
+        let f = try PackFixture()
+        defer { f.remove() }
+        try f.write("i18n/default.json", #"{ "hat.name": "Top Hat" }"#)
+        try f.write("i18n/fr.json", #"{ "hat.name": "Haut-de-forme" }"#)
+        try f.write("content.json", #"""
+        {
+            "Changes": [
+                {
+                    "Action": "EditData",
+                    "Target": "Data/hats",
+                    "Entries": {
+                        "{{ModId}}_Top": "Top/desc/true/false//{{i18n:hat.name}}/4/Mods\\{{ModId}}\\Hats",
+                        "{{ModId}}_NoIndex": "Bare/desc/true/false//Sans index//Mods\\{{ModId}}\\Hats",
+                        "{{ModId}}_Dyn": "Dyn/desc/true/false//Dyn/2/Mods\\{{Season}}\\Hats"
+                    }
+                },
+                {
+                    "Action": "EditData",
+                    "Target": "Data/Furniture",
+                    "Entries": { "{{ModId}}_Sofa": "Sofa/couch/-1 -1/3 1/1/100/-1/Canapé/6/Mods\\{{ModId}}\\Furniture" }
+                }
+            ]
+        }
+        """#)
+        let read = f.read(modId: "Me.Pack")
+        let top = read.families[.hat]?["Me.Pack_Top"]
+        #expect(top?.displayName == "Haut-de-forme")
+        #expect(top?.spriteIndex == 4)
+        #expect(top?.texture == #"Mods\Me.Pack\Hats"#)
+        // Identifiant non numérique sans index, ou planche à jeton inconnu : pas d'entrée.
+        #expect(read.families[.hat]?["Me.Pack_NoIndex"] == nil)
+        #expect(read.families[.hat]?["Me.Pack_Dyn"] == nil)
+        let sofa = read.families[.furniture]?["Me.Pack_Sofa"]
+        #expect(sofa?.size == .init(width: 48, height: 32))
+        #expect(sofa?.displayName == "Canapé")
+        // La fusion pose les meubles du pack sans écraser le jeu.
+        let merged = GameCatalog.build(objects: GameCatalogTests.table([]), bigCraftables: GameCatalogTests.table([]),
+                                       language: "fr", tables: ItemFamilyTables()) { _ in nil }.merging(read)
+        var item = InventoryItem(slotIndex: 0, itemId: "Me.Pack_Sofa", name: "Sofa", stack: 1, isObject: false)
+        item.family = .furniture
+        #expect(merged.entry(for: item)?.spriteIndex == 6)
+    }
+
     @Test func targetTokensInFromFile() throws {
         let f = try PackFixture()
         defer { f.remove() }

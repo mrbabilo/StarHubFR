@@ -2,9 +2,10 @@ import Foundation
 
 /// Les familles d'objets que l'éditeur illustre sans les éditer : armes, outils,
 /// chapeaux, bottes, chemises, pantalons, meubles (B6 inventaire, plan 1 tâche 4).
-/// Les objets simples et les gros objets gardent leur chemin propre.
+/// Les objets simples et les gros objets gardent leur chemin propre ; `objectSprite` :
+/// anneau ou torche, un objet du jeu (table `Objects`, planche des objets) jamais édité.
 enum ItemFamily: Sendable, Hashable {
-    case weapon, tool, hat, boots, shirt, pants, furniture
+    case weapon, tool, hat, boots, shirt, pants, furniture, objectSprite
 }
 
 /// Où et comment découper l'icône de chaque famille : planche par défaut, taille de
@@ -30,7 +31,7 @@ enum ItemSpriteRules {
         case .weapon: "TileSheets/weapons"
         case .tool: "TileSheets/tools"
         case .hat: "Characters/Farmer/hats"
-        case .boots: "Maps/springobjects"
+        case .boots, .objectSprite: "Maps/springobjects"
         case .shirt: "Characters/Farmer/shirts"
         case .pants: "Characters/Farmer/pants"
         case .furniture: "TileSheets/furniture"
@@ -43,7 +44,7 @@ enum ItemSpriteRules {
         case .hat: Size(width: 20, height: 20)
         case .shirt: Size(width: 8, height: 8)
         case .furniture: furniture ?? Size(width: 16, height: 32)
-        case .weapon, .tool, .boots, .pants: Size(width: 16, height: 16)
+        case .weapon, .tool, .boots, .pants, .objectSprite: Size(width: 16, height: 16)
         }
     }
 
@@ -71,11 +72,28 @@ enum ItemSpriteRules {
         case .furniture:
             // Les index comptent des cellules de 16 px, quelle que soit la taille dessinée.
             (x, y) = (index * 16 % sheetWidth, index * 16 / sheetWidth * 16)
-        case .weapon, .tool, .boots:
+        case .weapon, .tool, .boots, .objectSprite:
             (x, y) = (index * 16 % sheetWidth, index * 16 / sheetWidth * 16)
         }
         guard x + cell.width <= sheetWidth, y + cell.height <= sheetHeight else { return nil }
         return Rect(x: x, y: y, width: cell.width, height: cell.height)
+    }
+
+    /// Le masque de teinte d'une chemise : même case, moitié droite de la planche.
+    static func shirtMask(of base: Rect, sheetWidth: Int) -> Rect? {
+        let x = base.x + sheetWidth / 2
+        guard x + base.width <= sheetWidth else { return nil }
+        return Rect(x: x, y: base.y, width: base.width, height: base.height)
+    }
+
+    /// Champs d'un texte `a/b/c` de famille : nom affiché, index, planche ; `nil` hors chapeau, botte, meuble.
+    static func recordFields(_ family: ItemFamily) -> (name: Int, sprite: Int, texture: Int)? {
+        switch family {
+        case .hat: (5, 6, 7)
+        case .boots: (6, 8, 9)
+        case .furniture: (7, 8, 9)
+        default: nil
+        }
     }
 
     /// La taille dessinée d'un meuble : `tilesheetSize` (« largeur hauteur » en cases de

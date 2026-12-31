@@ -24,11 +24,9 @@ extension GameCatalog {
         families[.weapon] = typed(tables.weapons, resolve: resolve)
         families[.shirt] = typed(tables.shirts, resolve: resolve)
         families[.pants] = typed(tables.pants, resolve: resolve)
-        families[.hat] = records(tables.hats, nameField: 5, spriteField: 6, textureField: 7, resolve: resolve) { _ in nil }
-        families[.boots] = records(tables.boots, nameField: 6, spriteField: 8, textureField: 9, resolve: resolve) { _ in nil }
-        families[.furniture] = records(tables.furniture, nameField: 7, spriteField: 8, textureField: 9, resolve: resolve) {
-            ItemSpriteRules.furnitureSize(type: $0.count > 1 ? $0[1] : "", tilesheetSize: $0.count > 2 ? $0[2] : nil)
-        }
+        families[.hat] = records(tables.hats, family: .hat, resolve: resolve)
+        families[.boots] = records(tables.boots, family: .boots, resolve: resolve)
+        families[.furniture] = records(tables.furniture, family: .furniture, resolve: resolve)
         return families.filter { !$0.value.isEmpty }
     }
 
@@ -41,32 +39,39 @@ extension GameCatalog {
             guard case .string(let id) = pair.key, case .object(let fields) = pair.value else { continue }
             let name = fields["Name"]?.stringText ?? id
             let menu = fields["MenuSpriteIndex"]?.intNumber ?? -1
+            // Sans index lisible : pas d'entrée, donc pas d'icône fausse (case 0).
+            guard let index = menu >= 0 ? menu : fields["SpriteIndex"]?.intNumber else { continue }
             let texture = fields["Texture"]?.stringText
             result[id] = Entry(id: id, displayName: resolve(fields["DisplayName"]?.stringText ?? "", name),
-                               texture: texture?.isEmpty == false ? texture : nil,
-                               spriteIndex: menu >= 0 ? menu : fields["SpriteIndex"]?.intNumber ?? 0, category: 0)
+                               texture: texture?.isEmpty == false ? texture : nil, spriteIndex: index, category: 0)
         }
         return result
     }
 
-    /// Un texte `a/b/c` par identifiant : nom en 0, nom affiché, index et planche aux champs
-    /// donnés. Index absent ou négatif : l'identifiant, s'il est numérique — sinon pas
-    /// d'entrée, donc pas d'icône fausse.
-    private static func records(_ table: [String: String]?, nameField: Int, spriteField: Int, textureField: Int,
-                                resolve: (String, String) -> String,
-                                size: ([String]) -> ItemSpriteRules.Size?) -> [String: Entry] {
+    private static func records(_ table: [String: String]?, family: ItemFamily,
+                                resolve: (String, String) -> String) -> [String: Entry] {
         var result: [String: Entry] = [:]
         for (id, text) in table ?? [:] {
-            let fields = text.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-            func field(_ index: Int) -> String { index < fields.count ? fields[index] : "" }
-            let written = Int(field(spriteField))
-            guard let index = written.flatMap({ $0 >= 0 ? $0 : nil }) ?? Int(id) else { continue }
-            let name = field(0).isEmpty ? id : field(0)
-            let texture = field(textureField)
-            result[id] = Entry(id: id, displayName: resolve(field(nameField), name),
-                               texture: texture.isEmpty ? nil : texture, spriteIndex: index, category: 0, size: size(fields))
+            if let entry = record(id: id, text: text, family: family, resolve: resolve) { result[id] = entry }
         }
         return result
+    }
+
+    /// Un texte `a/b/c` de chapeau, botte ou meuble (`ItemSpriteRules.recordFields`) : nom en 0,
+    /// nom affiché, index et planche. Index absent ou négatif : l'identifiant, s'il est numérique —
+    /// sinon pas d'entrée, donc pas d'icône fausse. Sert au jeu et aux packs Content Patcher.
+    static func record(id: String, text: String, family: ItemFamily,
+                       resolve: (_ displayName: String, _ name: String) -> String) -> Entry? {
+        guard let layout = ItemSpriteRules.recordFields(family) else { return nil }
+        let fields = text.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        func field(_ index: Int) -> String { index < fields.count ? fields[index] : "" }
+        let written = Int(field(layout.sprite))
+        guard let index = written.flatMap({ $0 >= 0 ? $0 : nil }) ?? Int(id) else { return nil }
+        let name = field(0).isEmpty ? id : field(0)
+        let texture = field(layout.texture)
+        let size = family == .furniture ? ItemSpriteRules.furnitureSize(type: field(1), tilesheetSize: field(2)) : nil
+        return Entry(id: id, displayName: resolve(field(layout.name), name),
+                     texture: texture.isEmpty ? nil : texture, spriteIndex: index, category: 0, size: size)
     }
 
     /// La famille d'une case lue hors `Object` : identifiant sans préfixe `(W)`, `(T)`…

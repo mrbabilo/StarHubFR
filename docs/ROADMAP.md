@@ -868,8 +868,10 @@ garde X138, backup avant écriture, lecture et écriture sans perte
       **Avancement 2026-12-31** (plan 1 de l'inventaire illustré) : planches
       en mémoire de processus, objets colorés teints, icônes des armes,
       outils, vêtements, chapeaux, bottes et meubles, étoile de qualité sur
-      l'icône. **Reste** : teinte `clothesColor` des chemises et pantalons (icône aujourd'hui non teintée, donc fausse pour un vêtement teint), voile du poisson fumé, `Torch`, anneaux, chapeaux et meubles de mods,
-      première ouverture des planches (2,27 s).
+      l'icône. Anneaux, torches, poisson fumé, teinte des vêtements, chapeaux, bottes et
+      meubles des packs Content Patcher faits le 2026-12-31 (mesure `Zofia` :
+      6 non-objets sans icône, tous outils de mods C#). **Reste** : outils des
+      mods C# (sans table), anneau combiné, première ouverture des planches (2,04 s).
 - [ ] **B6-T6 — Sac avec catalogue illustré.** Ajouter ou remplacer un
       objet en le choisissant (parties 1.6 et plus), quantité, qualité,
       copier, supprimer ; outils, armes, anneaux, bottes, chemises. Dépend

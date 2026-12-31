@@ -36,8 +36,30 @@ import Testing
     }
 
     @Test func otherItemsHaveNoFamily() throws {
-        #expect(try family("Ring") == nil)
+        #expect(try family("CombinedRing") == nil)
         #expect(try family("Inconnu") == nil)
+    }
+
+    @Test func ringsAndTorchesAreDrawnAsObjects() throws {
+        #expect(try family("Ring") == .objectSprite)
+        #expect(try family("Torch") == .objectSprite)
+    }
+
+    @Test func clothingReadsItsClothesColor() throws {
+        let xml = "<items xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">"
+            + "<Item xsi:type=\"Clothing\"><name>Shirt</name><itemId>1234</itemId><clothesType>SHIRT</clothesType>"
+            + "<clothesColor><B>0</B><G>10</G><R>255</R><A>255</A><PackedValue>1</PackedValue></clothesColor></Item></items>"
+        let item = SaveDocument.slots(try XMLElement(xmlString: xml).elements(forName: "Item"))[0]
+        #expect(item.color == ItemTint(r: 255, g: 10, b: 0, a: 255))
+        #expect(item.isObject == false)
+    }
+
+    @Test func anObjectReadsItsIngredient() throws {
+        let xml = "<items xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">"
+            + "<Item xsi:type=\"Object\"><name>Smoked Fish</name><itemId>SmokedFish</itemId>"
+            + "<preservedParentSheetIndex>128</preservedParentSheetIndex></Item></items>"
+        let item = SaveDocument.slots(try XMLElement(xmlString: xml).elements(forName: "Item"))[0]
+        #expect(item.preservedId == "128")
     }
 
     @Test func objectsKeepNoFamilyAndStayEditable() throws {

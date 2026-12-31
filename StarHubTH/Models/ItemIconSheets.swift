@@ -59,44 +59,88 @@ struct ItemIconSheets: Sendable {
     /// `key` de l'icône correspondante (même formatage, via `cacheKey`).
     /// `nil` si l'objet n'a pas d'entrée dans le catalogue.
     static func iconKey(for item: InventoryItem, in catalog: GameCatalog) -> String? {
-        guard let entry = catalog.entry(for: item) else { return nil }
         if let family = family(of: item) {
+            guard let entry = catalog.entry(for: item) else { return nil }
             let size = ItemSpriteRules.cellSize(family, furniture: entry.size)
-            return familyKey(sheet: sheetName(for: entry, family: family), index: entry.spriteIndex, size: size)
+            return familyKey(sheet: sheetName(for: entry, family: family), index: entry.spriteIndex, size: size,
+                             tint: clothesTint(item, family))
         }
+        guard let drawn = objectDrawing(item, in: catalog) else { return nil }
         let isBig = item.isBigCraftable
-        let name = sheetName(for: entry, bigCraftable: isBig)
-        return cacheKey(sheet: name, index: entry.spriteIndex,
-                        tileHeight: isBig ? bigCraftableTileHeight : tileWidth, tint: tint(of: item))
+        let name = sheetName(for: drawn.entry, bigCraftable: isBig)
+        return cacheKey(sheet: name, index: drawn.entry.spriteIndex,
+                        tileHeight: isBig ? bigCraftableTileHeight : tileWidth, layer: drawn.layer)
     }
 
-    /// La famille d'icône d'une case hors objets et hors gros objets.
+    /// La famille d'icône d'une case hors objets et hors gros objets ; un anneau ou une torche
+    /// (`objectSprite`) suit le chemin des objets.
     private static func family(of item: InventoryItem) -> ItemFamily? {
-        item.isObject || item.isBigCraftable ? nil : item.family
+        guard !item.isObject, !item.isBigCraftable, item.family != .objectSprite else { return nil }
+        return item.family
     }
 
-    /// Clé de cache d'une icône de famille : planche, index, taille de la case.
-    private static func familyKey(sheet: String, index: Int, size: ItemSpriteRules.Size) -> String {
-        "\(sheet)#\(index)#\(size.width)x\(size.height)"
+    /// Ce qui se pose sur la case d'un objet : rien, sa teinte (case suivante ou base), ou le
+    /// voile du poisson fumé (colecrouter `item-presentation.ts`, `eecd0c2`).
+    enum ObjectLayer: Equatable, Sendable {
+        case none
+        case nextCell(ItemTint)
+        case base(ItemTint)
+        case smoke
+    }
+
+    /// Voile brun du poisson fumé, posé sur l'icône du poisson.
+    static let smokeTint = ItemTint(r: 80, g: 30, b: 10, a: 153)
+
+    /// L'entrée dessinée et son calque. Un poisson fumé se dessine du poisson
+    /// (`preservedId`) : sans lui, aucune icône plutôt que celle du produit générique.
+    private static func objectDrawing(_ item: InventoryItem, in catalog: GameCatalog)
+        -> (entry: GameCatalog.Entry, layer: ObjectLayer)? {
+        guard let entry = catalog.entry(for: item) else { return nil }
+        if !item.isBigCraftable, entry.id == "SmokedFish" {
+            guard let fish = item.preservedId.flatMap({ catalog.objects[GameCatalog.unqualified($0)] }) else { return nil }
+            return (fish, .smoke)
+        }
+        guard let color = item.color, !item.isBigCraftable else { return (entry, .none) }
+        return (entry, item.tintsBase ? .base(color) : .nextCell(color))
+    }
+
+    /// La teinte d'un vêtement (`<clothesColor>`) ; `nil` hors chemise et pantalon.
+    private static func clothesTint(_ item: InventoryItem, _ family: ItemFamily) -> ItemTint? {
+        family == .shirt || family == .pants ? item.color : nil
+    }
+
+    /// Clé de cache d'une icône de famille : planche, index, taille de la case, teinte du vêtement.
+    private static func familyKey(sheet: String, index: Int, size: ItemSpriteRules.Size, tint: ItemTint?) -> String {
+        let plain = "\(sheet)#\(index)#\(size.width)x\(size.height)"
+        guard let tint else { return plain }
+        return plain + "#\(tint.r).\(tint.g).\(tint.b).\(tint.a)"
     }
 
     /// L'icône d'une case de famille : la case de la planche, taille et position de la famille.
-    private func familyIcon(_ family: ItemFamily, entry: GameCatalog.Entry) -> ItemIcon? {
+    /// Chemise : son masque (moitié droite) teint de `clothesColor` posé sur la base, même sans
+    /// couleur lue ; pantalon : la base teinte (colecrouter `item-presentation.ts`, `eecd0c2`).
+    private func familyIcon(_ family: ItemFamily, entry: GameCatalog.Entry, tint: ItemTint?) -> ItemIcon? {
         let name = Self.sheetName(for: entry, family: family)
         guard let sheet = lookup(name), sheet.rgba.count == sheet.width * sheet.height * 4,
               let rect = ItemSpriteRules.sourceRect(family: family, index: entry.spriteIndex, sheetWidth: sheet.width,
                                                     sheetHeight: sheet.height, size: entry.size),
-              let rgba = Self.cell(of: sheet, x: rect.x, y: rect.y, width: rect.width, height: rect.height)
+              var rgba = Self.cell(of: sheet, x: rect.x, y: rect.y, width: rect.width, height: rect.height)
         else { return nil }
+        switch family {
+        case .shirt:
+            guard let maskRect = ItemSpriteRules.shirtMask(of: rect, sheetWidth: sheet.width),
+                  var mask = Self.cell(of: sheet, x: maskRect.x, y: maskRect.y, width: maskRect.width, height: maskRect.height)
+            else { return nil }
+            if let tint { Self.multiply(&mask, by: tint) }
+            Self.composite(mask, over: &rgba)
+        case .pants:
+            if let tint { Self.multiply(&rgba, by: tint) }
+        default:
+            break
+        }
         return ItemIcon(width: rect.width, height: rect.height, rgba: rgba,
                         key: Self.familyKey(sheet: name, index: entry.spriteIndex,
-                                            size: ItemSpriteRules.Size(width: rect.width, height: rect.height)))
-    }
-
-    /// La teinte qui compte pour l'icône : celle d'un objet simple coloré.
-    private static func tint(of item: InventoryItem) -> (color: ItemTint, base: Bool)? {
-        guard let color = item.color, !item.isBigCraftable else { return nil }
-        return (color, item.tintsBase)
+                                            size: ItemSpriteRules.Size(width: rect.width, height: rect.height), tint: tint))
     }
 
     /// Format unique de la clé de cache : planche, index, hauteur de case.
@@ -104,11 +148,14 @@ struct ItemIconSheets: Sendable {
     /// distingue un objet (16) d'un gros objet (32) qui partageraient planche
     /// et index — un objet et un gros objet d'un même mod ne se confondent
     /// pas.
-    private static func cacheKey(sheet: String, index: Int, tileHeight: Int,
-                                 tint: (color: ItemTint, base: Bool)? = nil) -> String {
+    private static func cacheKey(sheet: String, index: Int, tileHeight: Int, layer: ObjectLayer = .none) -> String {
         let plain = "\(sheet)#\(index)#\(tileHeight)"
-        guard let tint else { return plain }
-        return plain + "#\(tint.color.r).\(tint.color.g).\(tint.color.b).\(tint.color.a)" + (tint.base ? "b" : "")
+        switch layer {
+        case .none: return plain
+        case .nextCell(let c): return plain + "#\(c.r).\(c.g).\(c.b).\(c.a)"
+        case .base(let c): return plain + "#\(c.r).\(c.g).\(c.b).\(c.a)b"
+        case .smoke: return plain + "#fume"
+        }
     }
 
     /// L'icône d'un objet : l'entrée du catalogue donne planche et case ; la
@@ -118,8 +165,12 @@ struct ItemIconSheets: Sendable {
     /// planche (objet de mod, planche plus petite) — jamais d'erreur, l'objet
     /// reste sans icône.
     func icon(for item: InventoryItem, in catalog: GameCatalog) -> ItemIcon? {
-        guard let entry = catalog.entry(for: item) else { return nil }
-        if let family = Self.family(of: item) { return familyIcon(family, entry: entry) }
+        if let family = Self.family(of: item) {
+            guard let entry = catalog.entry(for: item) else { return nil }
+            return familyIcon(family, entry: entry, tint: Self.clothesTint(item, family))
+        }
+        guard let drawn = Self.objectDrawing(item, in: catalog) else { return nil }
+        let (entry, layer) = (drawn.entry, drawn.layer)
         let isBig = item.isBigCraftable
         let name = Self.sheetName(for: entry, bigCraftable: isBig)
         guard let sheet = lookup(name) else { return nil }
@@ -130,20 +181,26 @@ struct ItemIconSheets: Sendable {
         guard let rect = Self.sourceRect(index: entry.spriteIndex, sheetWidth: sheet.width,
                                          sheetHeight: sheet.height, tileHeight: tileHeight) else { return nil }
         guard var rgba = Self.cell(of: sheet, x: rect.x, y: rect.y, width: Self.tileWidth, height: tileHeight) else { return nil }
-        let tint = Self.tint(of: item)
-        if let tint {
-            if tint.base {
-                Self.multiply(&rgba, by: tint.color)
-            } else if let layerRect = Self.sourceRect(index: entry.spriteIndex + 1, sheetWidth: sheet.width,
-                                                      sheetHeight: sheet.height, tileHeight: tileHeight),
-                      var layer = Self.cell(of: sheet, x: layerRect.x, y: layerRect.y, width: Self.tileWidth, height: tileHeight) {
+        switch layer {
+        case .none:
+            break
+        case .base(let color):
+            Self.multiply(&rgba, by: color)
+        case .smoke:
+            var veil = rgba
+            Self.multiply(&veil, by: Self.smokeTint)
+            Self.composite(veil, over: &rgba)
+        case .nextCell(let color):
+            if let layerRect = Self.sourceRect(index: entry.spriteIndex + 1, sheetWidth: sheet.width,
+                                               sheetHeight: sheet.height, tileHeight: tileHeight),
+               var next = Self.cell(of: sheet, x: layerRect.x, y: layerRect.y, width: Self.tileWidth, height: tileHeight) {
                 // Case suivante teintée, posée sur la base ; hors planche : la base seule.
-                Self.multiply(&layer, by: tint.color)
-                Self.composite(layer, over: &rgba)
+                Self.multiply(&next, by: color)
+                Self.composite(next, over: &rgba)
             }
         }
         return ItemIcon(width: Self.tileWidth, height: tileHeight, rgba: rgba,
-                        key: Self.cacheKey(sheet: name, index: entry.spriteIndex, tileHeight: tileHeight, tint: tint))
+                        key: Self.cacheKey(sheet: name, index: entry.spriteIndex, tileHeight: tileHeight, layer: layer))
     }
 
     /// Les pixels d'une case : un rang est une tranche contiguë de la planche.

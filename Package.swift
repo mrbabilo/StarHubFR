@@ -330,6 +330,7 @@ let package = Package(
                 "Models/ItemIconSheets.swift",
                 "Models/ItemIconMemory.swift",
                 "Models/ContentPatcherObjects.swift",
+                "Models/ContentPatcherTokens.swift",
                 "Models/ModObjectsMemory.swift",
                 "Models/GlossaryBuilder.swift",
                 "Models/Glossary.swift",

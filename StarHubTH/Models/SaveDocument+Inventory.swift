@@ -44,6 +44,7 @@ extension SaveDocument {
                 var item = InventoryItem(slotIndex: index, itemId: child("itemId") ?? "Unknown", name: child("name") ?? "Unknown",
                                          stack: Int(child("stack") ?? "1") ?? 1, isObject: true, isBigCraftable: bigCraftable,
                                          quality: Int(child("quality") ?? "0") ?? 0)
+                item.preservedId = child("preservedParentSheetIndex").flatMap { $0.isEmpty ? nil : $0 }
                 if xsiType == "ColoredObject" {
                     item.color = tint(of: node.elements(forName: "color").first)
                     item.tintsBase = child("colorSameIndexAsParentSheetIndex") == "true"
@@ -57,6 +58,7 @@ extension SaveDocument {
             var item = InventoryItem(slotIndex: index, itemId: child("itemId") ?? "", name: displayName, stack: 1,
                                      isObject: false, isBigCraftable: bigCraftable)
             item.family = family(xsiType: xsiType, clothesType: child("clothesType"))
+            if xsiType == "Clothing" { item.color = tint(of: node.elements(forName: "clothesColor").first) }
             return item
         }
     }
@@ -68,6 +70,8 @@ extension SaveDocument {
         case "Axe", "Hoe", "Pickaxe", "WateringCan", "FishingRod", "GenericTool", "MilkPail", "Pan", "Shears", "Wand":
             return .tool
         case "Hat": return .hat
+        // Un anneau combiné se dessine de ses deux anneaux : pas d'icône plutôt qu'une fausse.
+        case "Ring", "Torch": return .objectSprite
         case "Boots": return .boots
         case "Furniture", "StorageFurniture", "BedFurniture", "FishTankFurniture", "TV": return .furniture
         case "Clothing":

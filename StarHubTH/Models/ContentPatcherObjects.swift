@@ -14,6 +14,8 @@ struct ContentPatcherObjects: Sendable, Equatable {
     var bigCraftables: [String: GameCatalog.Entry] = [:]
     /// Clé d'asset normalisée (`assetKey`) → PNG existant dans le pack.
     var textures: [String: URL] = [:]
+    /// Chapeaux, bottes, meubles des packs (`EditData` de `Data/hats`, `Data/Boots`, `Data/Furniture`).
+    var families: [ItemFamily: [String: GameCatalog.Entry]] = [:]
 
     /// Clé d'asset : `\`→`/`, espaces de bord retirées, minuscules.
     static func assetKey(_ name: String) -> String {
@@ -31,7 +33,7 @@ struct ContentPatcherObjects: Sendable, Equatable {
     }
 
     /// Aucun objet, aucun gros objet, aucune texture — rien à fusionner.
-    var isEmpty: Bool { objects.isEmpty && bigCraftables.isEmpty && textures.isEmpty }
+    var isEmpty: Bool { families.isEmpty && objects.isEmpty && bigCraftables.isEmpty && textures.isEmpty }
 
     /// Lit un pack (dossier avec `content.json` à sa racine) : `Include`
     /// suivi (5 niveaux), `Load` de PNG, `EditData` des deux tables. Comme
@@ -49,6 +51,9 @@ struct ContentPatcherObjects: Sendable, Equatable {
         for (id, entry) in other.objects where objects[id] == nil { objects[id] = entry }
         for (id, entry) in other.bigCraftables where bigCraftables[id] == nil { bigCraftables[id] = entry }
         for (key, url) in other.textures where textures[key] == nil { textures[key] = url }
+        for (family, entries) in other.families {
+            for (id, entry) in entries where families[family]?[id] == nil { families[family, default: [:]][id] = entry }
+        }
     }
 }
 
@@ -236,7 +241,12 @@ private final class PackReader {
               let entries = ContentPatcherPacks.field(patch, "Entries") as? [String: Any] else { return }
         for raw in targets.split(separator: ",") {
             let target = Tokens.substitute(raw.trimmingCharacters(in: .whitespaces), tokens)
-            guard target.resolved, let big = Self.table(of: target.text) else { continue }
+            guard target.resolved else { continue }
+            if let family = Self.textFamily(of: target.text) {
+                textEntries(entries, family: family)
+                continue
+            }
+            guard let big = Self.table(of: target.text) else { continue }
             for (rawId, rawFields) in entries {
                 let id = Tokens.substitute(rawId, tokens)
                 guard id.resolved, !id.text.isEmpty,
@@ -248,6 +258,46 @@ private final class PackReader {
                     result.objects[id.text] = entry
                 }
             }
+        }
+    }
+
+    /// Les textes `a/b/c` d'une famille : identifiant, planche ou index avec jeton restant → entrée
+    /// ignorée ; nom affiché `{{i18n:clé}}` résolu par le pack, sinon littéral, sinon le nom interne.
+    private func textEntries(_ entries: [String: Any], family: ItemFamily) {
+        guard let layout = ItemSpriteRules.recordFields(family) else { return }
+        for (rawId, rawText) in entries {
+            let id = Tokens.substitute(rawId, tokens)
+            guard id.resolved, !id.text.isEmpty, let text = rawText as? String else { continue }
+            var fields = text.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            var usable = true
+            for index in fields.indices {
+                if index == layout.name, let key = Tokens.i18nKey(fields[index]) {
+                    fields[index] = i18n[key] ?? ""
+                    continue
+                }
+                let value = Tokens.substitute(fields[index], tokens)
+                if value.resolved {
+                    fields[index] = value.text
+                } else if index == layout.name {
+                    fields[index] = ""
+                } else if index == layout.sprite || index == layout.texture {
+                    usable = false
+                }
+            }
+            guard usable, let entry = GameCatalog.record(id: id.text, text: fields.joined(separator: "/"), family: family,
+                                                         resolve: { display, name in display.isEmpty ? name : display })
+            else { continue }
+            result.families[family, default: [:]][id.text] = entry
+        }
+    }
+
+    /// La famille d'une cible à textes `a/b/c`, nil pour une autre.
+    private static func textFamily(of target: String) -> ItemFamily? {
+        switch ContentPatcherObjects.assetKey(target) {
+        case "data/hats": return .hat
+        case "data/boots": return .boots
+        case "data/furniture": return .furniture
+        default: return nil
         }
     }
 
@@ -337,63 +387,4 @@ private final class PackReader {
     }
 }
 
-/// Jetons `{{ Nom }}` : sans casse, espaces tolérés ; à argument (`:`, `|`)
-/// — sauf le `{{i18n:…}}` du `DisplayName` — ils restent tel quels et la
-/// chaîne compte comme non résolue.
-private enum Tokens {
-    /// Les jetons connus remplacés, les autres gardés ; `resolved` faux
-    /// s'il en reste un.
-    static func substitute(_ s: String, _ values: [String: String]) -> (text: String, resolved: Bool) {
-        var out = ""
-        out.reserveCapacity(s.count)
-        var resolved = true
-        var rest = Substring(s)
-        while let open = rest.range(of: "{{") {
-            out.append(contentsOf: rest[..<open.lowerBound])
-            let body = rest[open.upperBound...]
-            // `{{` sans fermeture : du texte, pas un jeton.
-            guard let close = body.range(of: "}}") else {
-                out.append(contentsOf: body)
-                return (out, resolved)
-            }
-            let name = body[..<close.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
-            if let value = value(of: name, in: values) {
-                out += value
-            } else {
-                out.append(contentsOf: rest[..<close.upperBound])
-                if !name.isEmpty { resolved = false }
-            }
-            rest = rest[close.upperBound...]
-        }
-        out.append(contentsOf: rest)
-        return (out, resolved)
-    }
-
-    /// Les trois formes d'une cible de `Load` (seul endroit où elles existent).
-    static func targetTokens(_ target: String) -> [String: String] {
-        let path = target.replacingOccurrences(of: "\\", with: "/")
-        let parts = path.split(separator: "/")
-        return ["target": path,
-                "targetwithoutpath": parts.last.map(String.init) ?? "",
-                "targetpathonly": parts.dropLast().joined(separator: "/")]
-    }
-
-    /// `{{ i18n:clé }}` occupant toute la chaîne → la clé.
-    static func i18nKey(_ s: String) -> String? {
-        guard let open = s.range(of: "{{"),
-              let close = s.range(of: "}}", range: open.upperBound..<s.endIndex),
-              s[..<open.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              s[close.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        let inner = s[open.upperBound..<close.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let colon = inner.firstIndex(of: ":"),
-              inner[..<colon].trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "i18n" else { return nil }
-        let key = inner[inner.index(after: colon)...].trimmingCharacters(in: .whitespacesAndNewlines)
-        return key.isEmpty || key.contains("|") ? nil : key
-    }
-
-    /// Nom de jeton utilisable : non vide, sans argument.
-    private static func value(of name: String, in values: [String: String]) -> String? {
-        guard !name.isEmpty, !name.contains(":"), !name.contains("|") else { return nil }
-        return values[name.lowercased()]
-    }
-}
+private typealias Tokens = ContentPatcherTokens

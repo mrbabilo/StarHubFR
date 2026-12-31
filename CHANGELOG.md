@@ -18,6 +18,7 @@ where the exact log format was verified.
 - Save editor: preserved items (jams, wines, dried herbs) can now be edited like other objects and show their tinted icon; a line announces that mod items are loading.
 - Save editor: weapons, tools, hats, boots, shirts, pants and furniture now show their game icon (read-only, as before).
 - Save editor: silver, gold and iridium items show a quality star on their icon.
+- Save editor: rings, torches, smoked fish, and the hats, boots and furniture added by Content Patcher mods now show their icon; dyed shirts and pants show their colour.
 
 ### Fixed
 
