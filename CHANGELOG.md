@@ -16,6 +16,8 @@ where the exact log format was verified.
 
 - Save editor: item quality (normal, silver, gold, iridium) shown and editable for objects in the backpack and in chests.
 - Save editor: preserved items (jams, wines, dried herbs) can now be edited like other objects and show their tinted icon; a line announces that mod items are loading.
+- Save editor: weapons, tools, hats, boots, shirts, pants and furniture now show their game icon (read-only, as before).
+- Save editor: silver, gold and iridium items show a quality star on their icon.
 
 ### Fixed
 
