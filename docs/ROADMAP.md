@@ -871,7 +871,9 @@ garde X138, backup avant écriture, lecture et écriture sans perte
       l'icône. Anneaux, torches, poisson fumé, teinte des vêtements, chapeaux, bottes et
       meubles des packs Content Patcher faits le 2026-12-31 (mesure `Zofia` :
       6 non-objets sans icône, tous outils de mods C#). **Reste** : outils des
-      mods C# (sans table), anneau combiné, première ouverture des planches (2,04 s).
+      mods C# (sans table), anneau combiné. Caches disque (2026-12-31) : objets
+      des mods par pack (`mod_items_cache.plist`, rempli en fond) et icônes
+      découpées (`item_icons_cache.plist`) — gain non mesuré sur le parc.
 - [ ] **B6-T6 — Sac avec catalogue illustré.** Ajouter ou remplacer un
       objet en le choisissant (parties 1.6 et plus), quantité, qualité,
       copier, supprimer ; outils, armes, anneaux, bottes, chemises. Dépend
