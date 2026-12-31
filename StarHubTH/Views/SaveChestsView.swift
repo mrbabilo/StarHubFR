@@ -147,7 +147,7 @@ struct SaveChestsView: View {
                     } else {
                         ForEach(held) { item in
                             HStack(spacing: 10) {
-                                ItemIconView(image: session.icon(item))
+                                ItemIconView(image: session.icon(item), quality: item.qualityEditable ? item.quality : 0)
                                 Text(session.displayName(item))
                                     .lineLimit(1)
                                 Spacer(minLength: 12)

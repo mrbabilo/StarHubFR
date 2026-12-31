@@ -9,7 +9,7 @@ struct SaveSlotRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ItemIconView(image: icon)
+            ItemIconView(image: icon, quality: item.qualityEditable ? item.quality : 0)
             VStack(alignment: .leading, spacing: 2) {
                 Text(displayName)
                     .lineLimit(1)
@@ -47,13 +47,10 @@ struct SaveSlotRow: View {
         .padding(.vertical, 2)
     }
 
-    /// Star tinted by quality, then a menu of the game's four values; an unknown value read
+    /// Menu of the game's four values (the star is drawn on the icon); an unknown value read
     /// from the save stays selectable (and untouched) as « Other (n) ».
     private var qualityPicker: some View {
         HStack(spacing: 4) {
-            Image(systemName: ItemQuality(rawValue: item.quality) == .normal ? "star" : "star.fill")
-                .foregroundStyle(Self.tint(ItemQuality(rawValue: item.quality)))
-                .accessibilityHidden(true)
             Picker(localization.L(L10n.Saves.itemQuality), selection: $item.quality) {
                 ForEach(ItemQuality.allCases, id: \.self) { quality in
                     Text(name(quality)).tag(quality.rawValue)
@@ -75,15 +72,6 @@ struct SaveSlotRow: View {
         case .silver: localization.L(L10n.Saves.qualitySilver)
         case .gold: localization.L(L10n.Saves.qualityGold)
         case .iridium: localization.L(L10n.Saves.qualityIridium)
-        }
-    }
-
-    private static func tint(_ quality: ItemQuality?) -> Color {
-        switch quality {
-        case .silver: Color(white: 0.7)
-        case .gold: .yellow
-        case .iridium: .purple
-        case .normal, nil: .secondary
         }
     }
 }
