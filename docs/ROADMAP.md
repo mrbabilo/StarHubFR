@@ -868,7 +868,7 @@ garde X138, backup avant écriture, lecture et écriture sans perte
       **Avancement 2026-12-31** (plan 1 de l'inventaire illustré) : planches
       en mémoire de processus, objets colorés teints, icônes des armes,
       outils, vêtements, chapeaux, bottes et meubles, étoile de qualité sur
-      l'icône. **Reste** : `Torch`, anneaux, chapeaux et meubles de mods,
+      l'icône. **Reste** : teinte `clothesColor` des chemises et pantalons (icône aujourd'hui non teintée, donc fausse pour un vêtement teint), voile du poisson fumé, `Torch`, anneaux, chapeaux et meubles de mods,
       première ouverture des planches (2,27 s).
 - [ ] **B6-T6 — Sac avec catalogue illustré.** Ajouter ou remplacer un
       objet en le choisissant (parties 1.6 et plus), quantité, qualité,
