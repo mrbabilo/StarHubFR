@@ -108,13 +108,20 @@ struct ContentPatcherObjectsTests {
             return try includedPatch(folder, id: id, spriteIndex: spriteIndex)
         }
         /// (Ré)écrit l'inclusion d'un pack — sans toucher son `manifest.json`
-        /// ni son `content.json`.
+        /// ni son `content.json`, et toujours à la même date fixe (secondes
+        /// entières : une date relue puis reposée perd sa précision) : le
+        /// contenu change sans que l'état du pack bouge, c'est le levier des
+        /// tests de mémoire (`touch` : une date neuve, que la mémoire voit).
         @discardableResult
-        func includedPatch(_ folder: String, id: String, spriteIndex: Int) throws -> URL {
-            try write("\(folder)/patches/fig.json", """
+        func includedPatch(_ folder: String, id: String, spriteIndex: Int, touch: Bool = false) throws -> URL {
+            let path = mods.appendingPathComponent("\(folder)/patches/fig.json").path
+            let url = try write("\(folder)/patches/fig.json", """
             {"Changes": [{"Action": "EditData", "Target": "Data/Objects",
                           "Entries": {"\(id)": {"Name": "\(id)", "SpriteIndex": \(spriteIndex)}}}]}
             """)
+            let date = touch ? Date(timeIntervalSince1970: 1_800_000_000) : Date(timeIntervalSince1970: 1_700_000_000)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path)
+            return url
         }
         func remove() {
             try? FileManager.default.removeItem(at: mods.deletingLastPathComponent())
@@ -758,6 +765,20 @@ struct ContentPatcherObjectsTests {
 
     // MARK: - Cache par pack, gardé sur disque
 
+    /// Un fichier `Include` réécrit (date neuve) relit le pack, même sans changement de
+    /// `content.json` ni de version.
+    @Test func anEditedIncludedFileIsReread() throws {
+        let f = try ModsFixture()
+        defer { f.remove() }
+        try f.writeIncludePack("[CP] X", uniqueID: "Author.X", id: "X_Fig", spriteIndex: 1)
+        let mods = [Self.modItem("[CP] X", uniqueId: "Author.X")]
+        #expect(ContentPatcherObjects.cachedRead(mods: mods, modsRoot: f.mods.path, language: "fr")
+            .objects["X_Fig"]?.spriteIndex == 1)
+        try f.includedPatch("[CP] X", id: "X_Fig", spriteIndex: 9, touch: true)
+        #expect(ContentPatcherObjects.cachedRead(mods: mods, modsRoot: f.mods.path, language: "fr")
+            .objects["X_Fig"]?.spriteIndex == 9)
+    }
+
     /// Une mise à jour de mod ne relit que ce mod : les deux inclusions changent (invisibles à
     /// l'état des dossiers), seule la version de Y monte — Y est relu, X rendu tel que gardé.
     @Test func onlyTheModWhoseVersionChangedIsReread() throws {
@@ -790,7 +811,8 @@ struct ContentPatcherObjectsTests {
         planted.objects["X_Fig"] = GameCatalog.Entry(id: "X_Fig", displayName: "Gardé", texture: nil, spriteIndex: 42, category: 0)
         let disk = ModObjectsDiskCache(file: f.mods.deletingLastPathComponent().appendingPathComponent("cache.plist"))
         let key = f.mods.path + "|" + dir.folderName
-        disk.store([key: ModPackEntry(stamp: ModPackStamp.of(dir, in: root, language: "fr"), objects: planted)])
+        disk.store([key: ModPackEntry(stamp: ModPackStamp.of(dir, in: root, language: "fr", included: ["patches/fig.json"]),
+                                      objects: planted, included: ["patches/fig.json"])])
         #expect(ContentPatcherObjects.cachedRead(mods: [root], modsRoot: f.mods.path, language: "fr", disk: disk)
             .objects["X_Fig"]?.spriteIndex == 42)
         let updated = Self.modItem("[CP] X", uniqueId: "Author.X", version: "2.1.0")

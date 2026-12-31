@@ -82,7 +82,7 @@ final class SaveEditSession {
         case .success(let loaded):
             catalog = loaded
             gameCatalog = loaded
-            iconSheets = await Task.detached(priority: .utility, operation: { icons(loaded) }).value
+            await install(await Task.detached(priority: .utility, operation: { icons(loaded) }).value, for: loaded)
             await merge(mods: mods, icons: icons)
             modsLoaded = true
         case .failure(let problem):
@@ -101,7 +101,28 @@ final class SaveEditSession {
         guard !scanned.isEmpty else { return }
         let merged = base.merging(scanned)
         catalog = merged
-        iconSheets = await Task.detached(priority: .utility, operation: { icons(merged) }).value
+        await install(await Task.detached(priority: .utility, operation: { icons(merged) }).value, for: merged)
+    }
+
+    /// Pose les planches après avoir préparé, hors du fil principal, les icônes du sac et
+    /// des coffres (reprises du disque ou découpées, puis écrites) : les vues les trouvent
+    /// prêtes au lieu de lire les planches pendant l'affichage.
+    private func install(_ sheets: ItemIconSheets, for catalog: GameCatalog) async {
+        let items = inventory + chests.flatMap(\.items)
+        let made = await Task.detached(priority: .utility) { () -> [String: ItemIcon] in
+            var out: [String: ItemIcon] = [:]
+            for item in items {
+                guard let key = ItemIconSheets.iconKey(for: item, in: catalog), out[key] == nil,
+                      let icon = sheets.icon(for: item, in: catalog) else { continue }
+                out[key] = icon
+            }
+            sheets.persist()
+            return out
+        }.value
+        for (key, icon) in made where iconCache[key] == nil {
+            if let image = icon.cgImage() { iconCache[key] = image }
+        }
+        iconSheets = sheets
     }
 
     /// La liste des mods de l'app arrive parfois après l'ouverture de

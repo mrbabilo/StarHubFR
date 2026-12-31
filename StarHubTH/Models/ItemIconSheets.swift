@@ -25,14 +25,21 @@ struct ItemIcon: Sendable, Equatable {
 }
 
 /// Les planches d'icônes du jeu, lues à la demande (`ItemIconMemory`, partagée
-/// par toutes les parties du processus) puis découpées. Aucune donnée du jeu
-/// écrite ni dans une partie ni sur disque.
+/// par toutes les parties du processus) puis découpées ; les icônes découpées se
+/// gardent d'un lancement à l'autre (`ItemIconMemory.icon`). Aucune donnée du jeu
+/// écrite dans une partie.
 struct ItemIconSheets: Sendable {
-    private let lookup: @Sendable (String) -> XnbTexture?
+    typealias IconCache = @Sendable (_ key: String, _ sheet: String, _ cut: () -> ItemIcon?) -> ItemIcon?
 
-    /// Des planches données d'avance (tests).
+    private let lookup: @Sendable (String) -> XnbTexture?
+    private let cached: IconCache
+    private let persistIcons: @Sendable () -> Void
+
+    /// Des planches données d'avance (tests) : rien de gardé, chaque icône se découpe.
     init(sheets: [String: XnbTexture]) {
         lookup = { sheets[$0] }
+        cached = { _, _, cut in cut() }
+        persistIcons = {}
     }
 
     /// Les planches du dossier `Content`, lues à la première demande.
@@ -40,7 +47,14 @@ struct ItemIconSheets: Sendable {
     init(gameContent: URL, catalog: GameCatalog, memory: ItemIconMemory = .forApp) {
         let modTextures = catalog.modTextures
         lookup = { memory.sheet(named: $0, gameContent: gameContent, modTextures: modTextures) }
+        cached = { key, sheet, cut in
+            memory.icon(key: key, sheet: sheet, gameContent: gameContent, modTextures: modTextures, cut: cut)
+        }
+        persistIcons = { memory.persistIcons() }
     }
+
+    /// Écrit les icônes découpées depuis la dernière écriture (hors du fil principal).
+    func persist() { persistIcons() }
 
     func sheet(named name: String) -> XnbTexture? { lookup(name) }
 
@@ -165,6 +179,12 @@ struct ItemIconSheets: Sendable {
     /// planche (objet de mod, planche plus petite) — jamais d'erreur, l'objet
     /// reste sans icône.
     func icon(for item: InventoryItem, in catalog: GameCatalog) -> ItemIcon? {
+        guard let key = Self.iconKey(for: item, in: catalog) else { return nil }
+        // La clé commence par le nom de la planche (`<planche>#…`, sans `#` dans un nom d'asset).
+        return cached(key, String(key.prefix { $0 != "#" })) { cut(for: item, in: catalog) }
+    }
+
+    private func cut(for item: InventoryItem, in catalog: GameCatalog) -> ItemIcon? {
         if let family = Self.family(of: item) {
             guard let entry = catalog.entry(for: item) else { return nil }
             return familyIcon(family, entry: entry, tint: Self.clothesTint(item, family))

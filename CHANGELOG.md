@@ -27,7 +27,8 @@ where the exact log format was verified.
 
 ### Changed
 
-- Save editor: mod items and icons are now cached for all mods and kept between launches; only a mod whose version or files changed is read again, and the cache fills in the background as soon as the mod list is loaded, so opening a save no longer waits about a minute.
+- Save editor: mod items and icons are now cached for all mods and kept between launches; only a mod whose version or files (included files too) changed is read again, and the cache fills in the background as soon as the mod list is loaded, so opening a save no longer waits about a minute.
+- Save editor: item icons are kept between launches and prepared in the background before the backpack and chests are shown; a game or mod update redraws only the icons of the sheets that changed.
 - Performance overlap warnings: UltraSmooth and Stardropium now share 23 patched methods instead of 21 (crafting ingredient check and collision test), measured on UltraSmooth 2.9.23, Radiance 2.5.2 and Stardropium 0.4.0.
 - Profiles, quarantine, recoverable files, config backups and install backups are now native sortable macOS tables, with context menus and double-click actions (contributed by JordanQD, #10).
 - The mod config editor and the save editor now use grouped macOS forms (contributed by JordanQD, #11).

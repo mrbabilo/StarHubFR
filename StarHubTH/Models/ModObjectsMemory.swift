@@ -20,12 +20,13 @@ extension ContentPatcherObjects {
 /// L'état d'un dossier de pack qui dit si sa lecture gardée vaut encore : version du lecteur,
 /// langue, version du mod (manifeste), état de sa racine (le toggle §4.1 renomme le dossier),
 /// et dates de `manifest.json`, `content.json` (qu'une mise à jour réécrit), `config.json`
-/// (jetons) et des deux `i18n` lus (noms affichés, que le hub de traduction réécrit). Les
-/// fichiers `Include` et les PNG ne comptent pas : `content.json` est la porte du reste.
+/// (jetons), des deux `i18n` lus (noms affichés, que le hub de traduction réécrit) et de
+/// chaque fichier `Include` visé à la lecture. Les PNG ne comptent pas ici : ils ne changent
+/// pas les entrées, et le cache des icônes surveille leur date (`ItemIconMemory`).
 struct ModPackStamp: Codable, Equatable, Sendable {
     /// À monter dès que `ContentPatcherObjects.readPack` lit autre chose ou autrement :
     /// les packs gardés d'une version antérieure ne valent plus rien.
-    static let readerVersion = 2
+    static let readerVersion = 3
 
     var reader = Self.readerVersion
     let language: String
@@ -33,8 +34,9 @@ struct ModPackStamp: Codable, Equatable, Sendable {
     let enabled: Bool
     let modified: [Date]
 
-    static func of(_ dir: ContentPatcherPacks.PackDirectory, in root: ModItem, language: String) -> ModPackStamp {
-        let files = ["manifest.json", "content.json", "config.json", "i18n/default.json", "i18n/\(language).json"]
+    static func of(_ dir: ContentPatcherPacks.PackDirectory, in root: ModItem, language: String,
+                   included: [String]) -> ModPackStamp {
+        let files = ["manifest.json", "content.json", "config.json", "i18n/default.json", "i18n/\(language).json"] + included
         return ModPackStamp(language: language, version: owner(of: dir, in: root).version,
                             enabled: root.isEnabled, modified: files.map { modified(of: dir.path + "/" + $0) })
     }
@@ -57,6 +59,8 @@ struct ModPackStamp: Codable, Equatable, Sendable {
 struct ModPackEntry: Codable, Equatable, Sendable {
     let stamp: ModPackStamp
     let objects: ContentPatcherObjects
+    /// Les fichiers `Include` visés à cette lecture, relatifs au pack (dates dans `stamp`).
+    var included: [String] = []
 }
 
 /// La mémoire de `cachedRead` : **un pack par dossier** (`<dossier Mods>|<folderName>`),
@@ -87,12 +91,15 @@ private final class ModObjectsMemory: @unchecked Sendable {
         let result = ContentPatcherObjects.read(mods: mods, modsRoot: modsRoot, language: language) { dir, root in
             let key = prefix + dir.folderName
             seen.insert(key)
-            let stamp = ModPackStamp.of(dir, in: root, language: language)
-            if let kept = self.packs[key], kept.stamp == stamp { return kept.objects }
-            let objects = ContentPatcherObjects.readPack(dir, in: root, language: language)
-            self.packs[key] = ModPackEntry(stamp: stamp, objects: objects)
+            if let kept = self.packs[key],
+               kept.stamp == ModPackStamp.of(dir, in: root, language: language, included: kept.included) {
+                return kept.objects
+            }
+            let read = ContentPatcherObjects.readPackTracked(dir, in: root, language: language)
+            let stamp = ModPackStamp.of(dir, in: root, language: language, included: read.included)
+            self.packs[key] = ModPackEntry(stamp: stamp, objects: read.objects, included: read.included)
             changed = true
-            return objects
+            return read.objects
         }
         // Un seul parc gardé : un pack retiré, ou l'ancien dossier `Mods` d'un jeu déplacé, s'oublie.
         let gone = packs.keys.filter { !seen.contains($0) }

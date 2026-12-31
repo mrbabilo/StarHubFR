@@ -43,7 +43,15 @@ struct ContentPatcherObjects: Codable, Sendable, Equatable {
     /// non résolu : ignoré, sans erreur. Sans fil imposé — à appeler hors
     /// du fil principal, comme le catalogue.
     static func readPack(at folder: URL, modId: String, language: String) -> ContentPatcherObjects {
-        PackReader(folder: folder, modId: modId, language: language).read()
+        readPackTracked(at: folder, modId: modId, language: language).objects
+    }
+
+    /// `readPack`, plus les fichiers `Include` visés (chemins relatifs au pack, présents ou
+    /// non) : la mémoire de `cachedRead` surveille leur date.
+    static func readPackTracked(at folder: URL, modId: String, language: String)
+        -> (objects: ContentPatcherObjects, included: [String]) {
+        let reader = PackReader(folder: folder, modId: modId, language: language)
+        return (reader.read(), reader.included)
     }
 
     /// N'ajoute que les clés absentes : la première définition gagne (l'ordre du dossier `Mods` est réglé par B6-D2).
@@ -81,8 +89,13 @@ extension ContentPatcherObjects {
 
     /// Un dossier de pack : vide s'il n'est pas un pack Content Patcher (`modId`).
     static func readPack(_ dir: ContentPatcherPacks.PackDirectory, in root: ModItem, language: String) -> ContentPatcherObjects {
-        guard let modId = modId(of: dir, in: root) else { return ContentPatcherObjects() }
-        return readPack(at: URL(fileURLWithPath: dir.path), modId: modId, language: language)
+        readPackTracked(dir, in: root, language: language).objects
+    }
+
+    static func readPackTracked(_ dir: ContentPatcherPacks.PackDirectory, in root: ModItem, language: String)
+        -> (objects: ContentPatcherObjects, included: [String]) {
+        guard let modId = modId(of: dir, in: root) else { return (ContentPatcherObjects(), []) }
+        return readPackTracked(at: URL(fileURLWithPath: dir.path), modId: modId, language: language)
     }
 
     /// Les racines de la liste dans l'ordre de lecture : pas les composants
@@ -119,22 +132,6 @@ extension ContentPatcherObjects {
     }
 }
 
-/// Un JSON du disque d'un pack ou d'un mod par la porte commune :
-/// `ManifestJSON.decode`, conscient des chaînes — jamais la regex de §4.2,
-/// que la bannière `//****` de SVE piégerait (mesure D0). Un BOM UTF-8 en
-/// tête (revue B6-D — certains éditeurs Windows en posent) se retire ici,
-/// avant `ManifestJSON.decode` : la consommation de la marque par
-/// `String(data:encoding:)` n'est garantie sur aucune plateforme, et le
-/// contrat ne doit pas reposer sur `ManifestJSON`, qui juge des manifestes.
-enum PackFile {
-    static func json(_ url: URL) -> [String: Any]? {
-        guard let data = FileManager.default.contents(atPath: url.path),
-              let raw = String(data: data, encoding: .utf8) else { return nil }
-        let text = raw.hasPrefix("\u{FEFF}") ? String(raw.dropFirst()) : raw
-        return ManifestJSON.decode(text)
-    }
-}
-
 /// Lecteur d'un pack : `Changes` parcourues (inclusions comprises), jetons
 /// remplacés, entrées et PNG rangés. Les clés JSON sont lues sans casse par
 /// `ContentPatcherPacks.field` (le parc écrit `action` en minuscules) ; le
@@ -148,6 +145,8 @@ private final class PackReader {
     private var tokens: [String: String] = [:]
     private var i18n: [String: String] = [:]
     private var result = ContentPatcherObjects()
+    /// Les fichiers `Include` visés, relatifs au pack, dans l'ordre de lecture.
+    private(set) var included: [String] = []
 
     init(folder: URL, modId: String, language: String) {
         self.root = folder.resolvingSymlinksInPath().standardized
@@ -210,7 +209,9 @@ private final class PackReader {
         guard depth < ContentPatcherPacks.maxIncludeDepth else { return }
         for raw in fromFile.split(separator: ",") {
             let path = Tokens.substitute(raw.trimmingCharacters(in: .whitespaces), tokens).text
-            guard let url = fileInPack(path), let json = PackFile.json(url),
+            guard let url = fileInPack(path) else { continue }
+            included.append(String(url.path.dropFirst(root.path.count + 1)))
+            guard let json = PackFile.json(url),
                   let changes = ContentPatcherPacks.field(json, "Changes") as? [Any] else { continue }
             walk(changes, depth: depth + 1)
         }

@@ -23,9 +23,65 @@ final class ItemIconMemory: @unchecked Sendable {
     /// `nil` = absence mémorisée.
     private var keptContent: String?
     private var sheets: [String: XnbTexture?] = [:]
+    /// Les icônes découpées, par clé (`ItemIconSheets.iconKey`), avec la date de leur planche.
+    private var icons: [String: ItemIconDiskCache.Stored] = [:]
+    private var iconsLoaded = false
+    private var iconsDirty = false
+    private let iconDisk: ItemIconDiskCache?
 
-    init(reader: @escaping SheetReader = ItemIconMemory.readFromDisk) {
+    /// `iconDisk` : où garder les icônes d'un lancement à l'autre ; `nil` (tests) : mémoire seulement.
+    init(reader: @escaping SheetReader = ItemIconMemory.readFromDisk, iconDisk: ItemIconDiskCache? = nil) {
         self.reader = reader
+        self.iconDisk = iconDisk
+    }
+
+    /// L'icône `key`, découpée dans la planche `sheet` : reprise telle quelle si la planche
+    /// source (le `.xnb` du jeu, sinon le PNG du pack — même ordre que `readFromDisk`) a
+    /// encore la même date et le même chemin ; sinon `cut` puis gardée. Une planche sans
+    /// source datée n'est jamais gardée. `cut` court **hors** du verrou : il lit les planches.
+    func icon(key: String, sheet: String, gameContent: URL, modTextures: [String: URL],
+              cut: () -> ItemIcon?) -> ItemIcon? {
+        guard let source = Self.source(of: sheet, gameContent: gameContent, modTextures: modTextures) else { return cut() }
+        lock.lock()
+        if !iconsLoaded {
+            iconsLoaded = true
+            icons = iconDisk?.load() ?? [:]
+        }
+        let known = icons[key]
+        lock.unlock()
+        if let known, known.source == source.path, known.modified == source.modified,
+           known.rgba.count == known.width * known.height * 4 {
+            return ItemIcon(width: known.width, height: known.height, rgba: [UInt8](known.rgba), key: key)
+        }
+        guard let made = cut() else { return nil }
+        lock.lock()
+        icons[key] = ItemIconDiskCache.Stored(source: source.path, modified: source.modified,
+                                              width: made.width, height: made.height, rgba: Data(made.rgba))
+        iconsDirty = true
+        lock.unlock()
+        return made
+    }
+
+    /// Écrit les icônes découpées depuis la dernière écriture ; rien sans disque ou sans neuf.
+    func persistIcons() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard iconsDirty, let iconDisk else { return }
+        iconDisk.store(icons)
+        iconsDirty = false
+    }
+
+    /// Le fichier d'où une planche se lit et sa date ; `nil` s'il n'y en a pas.
+    private static func source(of name: String, gameContent: URL,
+                               modTextures: [String: URL]) -> (path: String, modified: Date)? {
+        let xnb = gameContent.appendingPathComponent(name + ".xnb").path
+        let path = FileManager.default.fileExists(atPath: xnb) ? xnb : modTextures[ContentPatcherObjects.assetKey(name)]?.path
+        guard let path else { return nil }
+        do {
+            guard let date = try FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date
+            else { return nil }
+            return (path, date)
+        } catch { return nil }
     }
 
     /// Le catalogue du jeu : `load` ne court que si le dossier ou la langue ont
@@ -70,4 +126,4 @@ final class ItemIconMemory: @unchecked Sendable {
     }
 }
 
-private let appMemory = ItemIconMemory()
+private let appMemory = ItemIconMemory(iconDisk: .forApp)
