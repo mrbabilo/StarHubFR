@@ -16,6 +16,8 @@ struct GameCatalog: Sendable {
         let texture: String?
         let spriteIndex: Int
         let category: Int
+        /// Taille dessinée d'un meuble ; `nil` pour les autres.
+        var size: ItemSpriteRules.Size?
     }
 
     let objects: [String: Entry]
@@ -23,17 +25,20 @@ struct GameCatalog: Sendable {
     /// Clé d'asset normalisée (`ContentPatcherObjects.assetKey`) → PNG qu'un
     /// pack `Load` (B6-D2). Vide pour le jeu seul.
     var modTextures: [String: URL] = [:]
+    /// Armes, outils, chapeaux, bottes, chemises, pantalons, meubles : nom et icône, jamais écrits.
+    var families: [ItemFamily: [String: Entry]] = [:]
 
     /// Catégorie que le jeu donne aux gros objets (`Object.BigCraftableCategory`).
     static let bigCraftableCategory = -9
 
     /// L'entrée d'une case : la table `BigCraftables` pour un gros objet (un
     /// Coffre `130` n'est pas le Thon), `Objects` pour un `xsi:type="Object"`,
-    /// rien pour le reste (armes, outils : le nom de la partie reste).
+    /// la table de sa famille pour le reste (armes, outils, chapeaux…), rien sans famille.
     func entry(for item: InventoryItem) -> Entry? {
         if item.isBigCraftable { return bigCraftables[Self.unqualified(item.itemId, "(BC)")] }
-        guard item.isObject else { return nil }
-        return objects[Self.unqualified(item.itemId, "(O)")]
+        if item.isObject { return objects[Self.unqualified(item.itemId, "(O)")] }
+        guard let family = item.family else { return nil }
+        return families[family]?[Self.unqualified(item.itemId)]
     }
 
     private static func unqualified(_ id: String, _ prefix: String) -> String {
@@ -60,7 +65,8 @@ struct GameCatalog: Sendable {
         case (.failure(let problem), _), (_, .failure(let problem)): return .failure(problem)
         }
         var cache: [String: [String: String]?] = [:]
-        return .success(build(objects: objects, bigCraftables: bigCraftables, language: language) { asset in
+        let tables = loadFamilyTables(gameContent: gameContent, suffix: fileSuffix(languageCode: language))
+        return .success(build(objects: objects, bigCraftables: bigCraftables, language: language, tables: tables) { asset in
             if let cached = cache[asset] { return cached }
             let url = gameContent.appendingPathComponent(asset + ".xnb")
             let strings = FileManager.default.contents(atPath: url.path).flatMap { data -> [String: String]? in
@@ -75,7 +81,7 @@ struct GameCatalog: Sendable {
     /// dictionnaire d'un fichier `Strings` (`Strings/Objects.fr-FR`, sans
     /// extension), `nil` s'il manque.
     static func build(objects: XnbValue, bigCraftables: XnbValue, language: String,
-                      strings: (String) -> [String: String]?) -> GameCatalog {
+                      tables: ItemFamilyTables = ItemFamilyTables(), strings: (String) -> [String: String]?) -> GameCatalog {
         let suffix = fileSuffix(languageCode: language)
         func resolve(_ displayName: String, name: String) -> String {
             guard let (file, key) = localizedTextReference(displayName) else { return displayName.isEmpty ? name : displayName }
@@ -98,7 +104,8 @@ struct GameCatalog: Sendable {
             return result
         }
         return GameCatalog(objects: entries(objects, category: nil),
-                           bigCraftables: entries(bigCraftables, category: bigCraftableCategory))
+                           bigCraftables: entries(bigCraftables, category: bigCraftableCategory),
+                           families: familyEntries(tables, resolve: { resolve($0, name: $1) }))
     }
 
     /// `[LocalizedText Strings\\Objects:Parsnip_Name]` → (`Strings/Objects`,
@@ -199,7 +206,7 @@ extension GameCatalog {
         for (id, entry) in mods.bigCraftables where bigCraftables[id] == nil { bigCraftables[id] = entry }
         var modTextures = self.modTextures
         for (key, url) in mods.textures where modTextures[key] == nil { modTextures[key] = url }
-        return GameCatalog(objects: objects, bigCraftables: bigCraftables, modTextures: modTextures)
+        return GameCatalog(objects: objects, bigCraftables: bigCraftables, modTextures: modTextures, families: families)
     }
 }
 

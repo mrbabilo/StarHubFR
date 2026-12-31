@@ -44,6 +44,20 @@ struct XnbGameDataTests {
         }
         check(.objects)
         check(.bigCraftables)
+        for schema in [XnbSchema.tools, .weapons, .shirts, .pants] { check(schema) }
+    }
+
+    /// B6 inventaire, tâche 4 : les quatre tables typées des familles hors objets,
+    /// lues jusqu'au dernier octet, avec une entrée connue de chacune.
+    @Test(.enabled(if: content != nil, "STARDEW_CONTENT_DIR absent — dossier Content du jeu"))
+    func theFamilyTablesOfTheInstalledGameAreRead() throws {
+        let tools = try Self.entries("Tools", .tools)
+        #expect(tools["GoldAxe"] != nil)
+        #expect(tools["Hoe"]?["ClassName"] == .string("Hoe"))
+        let weapons = try Self.entries("Weapons", .weapons)
+        #expect(weapons["47"]?["Name"] == .string("Scythe"))
+        #expect(try Self.entries("Shirts", .shirts)["1000"] != nil)
+        #expect(try Self.entries("Pants", .pants)["0"] != nil)
     }
 
     @Test(.enabled(if: content != nil, "STARDEW_CONTENT_DIR absent — dossier Content du jeu"))

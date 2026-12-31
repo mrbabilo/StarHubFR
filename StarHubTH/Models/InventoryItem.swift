@@ -20,6 +20,9 @@ struct InventoryItem: Identifiable, Equatable {
     /// `<quality>` lu (0 si absent) ; valeur inconnue gardée telle quelle (voir `ItemQuality`).
     var quality: Int = 0
 
+    /// Famille d'icône d'une case hors objets (arme, outil, chapeau, meuble…), lue du `xsi:type` ;
+    /// `nil` pour un objet, un anneau ou un type inconnu. La case reste non éditable.
+    var family: ItemFamily?
     /// `<color>` d'un `ColoredObject` (confiture, vin, fleur séchée) ; `nil` si absente ou illisible.
     var color: ItemTint?
     /// `<colorSameIndexAsParentSheetIndex>` : la couleur teinte la case de base, sinon la case suivante.

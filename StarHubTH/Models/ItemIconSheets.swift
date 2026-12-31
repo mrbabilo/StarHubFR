@@ -60,10 +60,37 @@ struct ItemIconSheets: Sendable {
     /// `nil` si l'objet n'a pas d'entrée dans le catalogue.
     static func iconKey(for item: InventoryItem, in catalog: GameCatalog) -> String? {
         guard let entry = catalog.entry(for: item) else { return nil }
+        if let family = family(of: item) {
+            let size = ItemSpriteRules.cellSize(family, furniture: entry.size)
+            return familyKey(sheet: sheetName(for: entry, family: family), index: entry.spriteIndex, size: size)
+        }
         let isBig = item.isBigCraftable
         let name = sheetName(for: entry, bigCraftable: isBig)
         return cacheKey(sheet: name, index: entry.spriteIndex,
                         tileHeight: isBig ? bigCraftableTileHeight : tileWidth, tint: tint(of: item))
+    }
+
+    /// La famille d'icône d'une case hors objets et hors gros objets.
+    private static func family(of item: InventoryItem) -> ItemFamily? {
+        item.isObject || item.isBigCraftable ? nil : item.family
+    }
+
+    /// Clé de cache d'une icône de famille : planche, index, taille de la case.
+    private static func familyKey(sheet: String, index: Int, size: ItemSpriteRules.Size) -> String {
+        "\(sheet)#\(index)#\(size.width)x\(size.height)"
+    }
+
+    /// L'icône d'une case de famille : la case de la planche, taille et position de la famille.
+    private func familyIcon(_ family: ItemFamily, entry: GameCatalog.Entry) -> ItemIcon? {
+        let name = Self.sheetName(for: entry, family: family)
+        guard let sheet = lookup(name), sheet.rgba.count == sheet.width * sheet.height * 4,
+              let rect = ItemSpriteRules.sourceRect(family: family, index: entry.spriteIndex, sheetWidth: sheet.width,
+                                                    sheetHeight: sheet.height, size: entry.size),
+              let rgba = Self.cell(of: sheet, x: rect.x, y: rect.y, width: rect.width, height: rect.height)
+        else { return nil }
+        return ItemIcon(width: rect.width, height: rect.height, rgba: rgba,
+                        key: Self.familyKey(sheet: name, index: entry.spriteIndex,
+                                            size: ItemSpriteRules.Size(width: rect.width, height: rect.height)))
     }
 
     /// La teinte qui compte pour l'icône : celle d'un objet simple coloré.
@@ -92,6 +119,7 @@ struct ItemIconSheets: Sendable {
     /// reste sans icône.
     func icon(for item: InventoryItem, in catalog: GameCatalog) -> ItemIcon? {
         guard let entry = catalog.entry(for: item) else { return nil }
+        if let family = Self.family(of: item) { return familyIcon(family, entry: entry) }
         let isBig = item.isBigCraftable
         let name = Self.sheetName(for: entry, bigCraftable: isBig)
         guard let sheet = lookup(name) else { return nil }
@@ -101,14 +129,14 @@ struct ItemIconSheets: Sendable {
         let tileHeight = isBig ? Self.bigCraftableTileHeight : Self.tileWidth
         guard let rect = Self.sourceRect(index: entry.spriteIndex, sheetWidth: sheet.width,
                                          sheetHeight: sheet.height, tileHeight: tileHeight) else { return nil }
-        guard var rgba = Self.cell(of: sheet, at: rect, tileHeight: tileHeight) else { return nil }
+        guard var rgba = Self.cell(of: sheet, x: rect.x, y: rect.y, width: Self.tileWidth, height: tileHeight) else { return nil }
         let tint = Self.tint(of: item)
         if let tint {
             if tint.base {
                 Self.multiply(&rgba, by: tint.color)
             } else if let layerRect = Self.sourceRect(index: entry.spriteIndex + 1, sheetWidth: sheet.width,
                                                       sheetHeight: sheet.height, tileHeight: tileHeight),
-                      var layer = Self.cell(of: sheet, at: layerRect, tileHeight: tileHeight) {
+                      var layer = Self.cell(of: sheet, x: layerRect.x, y: layerRect.y, width: Self.tileWidth, height: tileHeight) {
                 // Case suivante teintée, posée sur la base ; hors planche : la base seule.
                 Self.multiply(&layer, by: tint.color)
                 Self.composite(layer, over: &rgba)
@@ -119,15 +147,15 @@ struct ItemIconSheets: Sendable {
     }
 
     /// Les pixels d'une case : un rang est une tranche contiguë de la planche.
-    private static func cell(of sheet: XnbTexture, at rect: (x: Int, y: Int), tileHeight: Int) -> [UInt8]? {
+    private static func cell(of sheet: XnbTexture, x: Int, y: Int, width: Int, height: Int) -> [UInt8]? {
         let stride = sheet.width * 4
-        let sliceLength = tileWidth * 4
+        let sliceLength = width * 4
         // Boucle explicite : le flatMap en ligne dépassait le temps de
         // vérification de type du compilateur Swift 6.0 de la CI.
         var rgba = [UInt8]()
-        rgba.reserveCapacity(tileHeight * sliceLength)
-        for row in 0..<tileHeight {
-            let start: Int = (rect.y + row) * stride + rect.x * 4
+        rgba.reserveCapacity(height * sliceLength)
+        for row in 0..<height {
+            let start: Int = (y + row) * stride + x * 4
             rgba += sheet.rgba[start ..< start + sliceLength]
         }
         return rgba
@@ -168,6 +196,15 @@ struct ItemIconSheets: Sendable {
             return texture.replacingOccurrences(of: "\\", with: "/")
         }
         return bigCraftable ? defaultBigCraftableName : defaultObjectName
+    }
+
+    /// La planche d'une entrée de famille : `Texture` (séparateur du jeu `\`, converti en `/`),
+    /// sinon la planche par défaut de la famille.
+    static func sheetName(for entry: GameCatalog.Entry, family: ItemFamily) -> String {
+        if let texture = entry.texture, !texture.isEmpty {
+            return texture.replacingOccurrences(of: "\\", with: "/")
+        }
+        return ItemSpriteRules.defaultSheet(family)
     }
 
     /// L'origine de la case `index` dans la planche : colonnes = largeur / 16,

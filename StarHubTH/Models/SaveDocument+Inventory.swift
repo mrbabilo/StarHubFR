@@ -54,8 +54,29 @@ extension SaveDocument {
             // Armes, anneaux… : nom affiché seulement, jamais réécrits.
             let name = child("name") ?? xsiType
             let displayName = name.isEmpty ? (xsiType.isEmpty ? "Unknown Item" : xsiType) : name
-            return InventoryItem(slotIndex: index, itemId: child("itemId") ?? "", name: displayName, stack: 1,
-                                 isObject: false, isBigCraftable: bigCraftable)
+            var item = InventoryItem(slotIndex: index, itemId: child("itemId") ?? "", name: displayName, stack: 1,
+                                     isObject: false, isBigCraftable: bigCraftable)
+            item.family = family(xsiType: xsiType, clothesType: child("clothesType"))
+            return item
+        }
+    }
+
+    /// La famille d'icône d'un `xsi:type` ; un vêtement se range par son `clothesType`.
+    private static func family(xsiType: String, clothesType: String?) -> ItemFamily? {
+        switch xsiType {
+        case "MeleeWeapon", "Slingshot": return .weapon
+        case "Axe", "Hoe", "Pickaxe", "WateringCan", "FishingRod", "GenericTool", "MilkPail", "Pan", "Shears", "Wand":
+            return .tool
+        case "Hat": return .hat
+        case "Boots": return .boots
+        case "Furniture", "StorageFurniture", "BedFurniture", "FishTankFurniture", "TV": return .furniture
+        case "Clothing":
+            switch clothesType {
+            case "SHIRT": return .shirt
+            case "PANTS": return .pants
+            default: return nil
+            }
+        default: return nil
         }
     }
 
