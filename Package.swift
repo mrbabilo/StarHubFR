@@ -335,6 +335,8 @@ let package = Package(
                 "Models/ModObjectsMemory.swift",
                 "Models/ModObjectsDiskCache.swift",
                 "Models/ItemIconDiskCache.swift",
+                "Models/ItemPickerCategory.swift",
+                "Models/InventorySort.swift",
                 "Models/GlossaryBuilder.swift",
                 "Models/Glossary.swift",
                 "Models/GlossaryStore.swift",
