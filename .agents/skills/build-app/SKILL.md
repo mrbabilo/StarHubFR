@@ -14,6 +14,10 @@ Le build est scindé. **Choisir le bon gate selon le fichier touché.**
   `Models/InventoryItem`, `L10n`. → validables par `swift build` / `./run_tests.sh`.
 - **Tout le reste** (UI `Views/*`, `StarHubTHViewModel`, `SmapiInstaller`,
   `NexusUpdateChecker`, …) : compilé **uniquement** par `build_app.py`.
+- **Nouveau fichier de `Models/` utilisé par Core** : l'ajouter à la liste
+  `sources:` de `StarHubTHCore` dans `Package.swift` (liste écrite à la main).
+  `build_app.py` compile sans lui (il prend tous les `.swift`) ; `swift test`
+  échoue « cannot find type » après ~18 min de compilation (2026-12-31).
 
 ## 2. Builder
 
