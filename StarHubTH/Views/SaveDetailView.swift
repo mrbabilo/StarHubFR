@@ -83,7 +83,8 @@ struct SaveDetailView: View {
             }, mods: {
                 guard let modsRoot else { return ContentPatcherObjects() }
                 let language = GameCatalog.gameLanguage(appLanguage: appLanguage)
-                return ContentPatcherObjects.cachedRead(mods: mods, modsRoot: modsRoot, language: language)
+                return ContentPatcherObjects.cachedRead(mods: mods, modsRoot: modsRoot, language: language,
+                                                        disk: .forApp)
             })
         }
         // La liste de mods de l'app arrive parfois après l'ouverture de
@@ -98,7 +99,8 @@ struct SaveDetailView: View {
             await session.mergeLateMods(mods: {
                 guard let modsRoot else { return ContentPatcherObjects() }
                 let language = GameCatalog.gameLanguage(appLanguage: appLanguage)
-                return ContentPatcherObjects.cachedRead(mods: mods, modsRoot: modsRoot, language: language)
+                return ContentPatcherObjects.cachedRead(mods: mods, modsRoot: modsRoot, language: language,
+                                                        disk: .forApp)
             }, icons: { catalog in
                 GameCatalog.contentFolder(gameDir: gameDir).map { ItemIconSheets(gameContent: $0, catalog: catalog) }
                     ?? ItemIconSheets(sheets: [:])

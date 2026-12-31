@@ -7,7 +7,7 @@ import Foundation
 /// 2026-12-25) : `When`, jetons dynamiques et à argument hors périmètre ;
 /// ce qui ne se résout pas est ignoré, l'objet garde l'icône générique.
 /// Type pur : rien n'est écrit, ni dans un mod ni dans une partie.
-struct ContentPatcherObjects: Sendable, Equatable {
+struct ContentPatcherObjects: Codable, Sendable, Equatable {
     /// Identifiant → entrée ; `texture` : l'asset tel qu'écrit, `\`→`/`.
     var objects: [String: GameCatalog.Entry] = [:]
     /// Identifiant → entrée, catégorie fixée à `GameCatalog.bigCraftableCategory`.
@@ -66,15 +66,23 @@ struct ContentPatcherObjects: Sendable, Equatable {
 /// illisible : résultat vide, sans erreur. Sans fil imposé — comme le
 /// catalogue, à appeler hors du fil principal.
 extension ContentPatcherObjects {
-    static func read(mods: [ModItem], modsRoot: String, language: String) -> ContentPatcherObjects {
+    /// `pack` : la lecture d'un dossier de pack (par défaut `readPack(_:in:language:)`) ; la
+    /// mémoire de `cachedRead` y substitue sa copie d'un pack inchangé.
+    static func read(mods: [ModItem], modsRoot: String, language: String,
+                     pack: ((ContentPatcherPacks.PackDirectory, ModItem) -> ContentPatcherObjects)? = nil) -> ContentPatcherObjects {
         var result = ContentPatcherObjects()
         for root in packRoots(mods) {
             for dir in ContentPatcherPacks.packDirectories(of: root, modsRoot: modsRoot) {
-                guard let modId = modId(of: dir, in: root) else { continue }
-                result.absorb(readPack(at: URL(fileURLWithPath: dir.path), modId: modId, language: language))
+                result.absorb(pack?(dir, root) ?? readPack(dir, in: root, language: language))
             }
         }
         return result
+    }
+
+    /// Un dossier de pack : vide s'il n'est pas un pack Content Patcher (`modId`).
+    static func readPack(_ dir: ContentPatcherPacks.PackDirectory, in root: ModItem, language: String) -> ContentPatcherObjects {
+        guard let modId = modId(of: dir, in: root) else { return ContentPatcherObjects() }
+        return readPack(at: URL(fileURLWithPath: dir.path), modId: modId, language: language)
     }
 
     /// Les racines de la liste dans l'ordre de lecture : pas les composants

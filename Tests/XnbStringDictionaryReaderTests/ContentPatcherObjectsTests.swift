@@ -125,8 +125,8 @@ struct ContentPatcherObjectsTests {
     /// `folderName` **logique** (jamais de point, §4.1), `uniqueId` du
     /// manifeste, composants dans `children` pour un groupe.
     private static func modItem(_ folder: String, uniqueId: String, enabled: Bool = true,
-                                children: [ModItem]? = nil) -> ModItem {
-        ModItem(uniqueId: uniqueId, name: folder, folderName: folder, version: "", author: "",
+                                children: [ModItem]? = nil, version: String = "") -> ModItem {
+        ModItem(uniqueId: uniqueId, name: folder, folderName: folder, version: version, author: "",
                 description: "", nexusUrl: "", nexusModId: "", isEnabled: enabled,
                 dependencies: [], children: children, isGroup: children != nil)
     }
@@ -754,6 +754,58 @@ struct ContentPatcherObjectsTests {
                                               ofItemAtPath: f.mods.appendingPathComponent("[CP] X/content.json").path)
         #expect(ContentPatcherObjects.cachedRead(mods: mods, modsRoot: f.mods.path, language: "fr")
             .objects["X_Fig"]?.spriteIndex == 9)
+    }
+
+    // MARK: - Cache par pack, gardé sur disque
+
+    /// Une mise à jour de mod ne relit que ce mod : les deux inclusions changent (invisibles à
+    /// l'état des dossiers), seule la version de Y monte — Y est relu, X rendu tel que gardé.
+    @Test func onlyTheModWhoseVersionChangedIsReread() throws {
+        let f = try ModsFixture()
+        defer { f.remove() }
+        try f.writeIncludePack("[CP] X", uniqueID: "Author.X", id: "X_Fig", spriteIndex: 1)
+        try f.writeIncludePack("[CP] Y", uniqueID: "Author.Y", id: "Y_Fig", spriteIndex: 1)
+        let x = Self.modItem("[CP] X", uniqueId: "Author.X", version: "1.0.0")
+        let first = ContentPatcherObjects.cachedRead(mods: [x, Self.modItem("[CP] Y", uniqueId: "Author.Y", version: "1.0.0")],
+                                                     modsRoot: f.mods.path, language: "fr")
+        #expect(first.objects["Y_Fig"]?.spriteIndex == 1)
+        try f.includedPatch("[CP] X", id: "X_Fig", spriteIndex: 9)
+        try f.includedPatch("[CP] Y", id: "Y_Fig", spriteIndex: 9)
+        let second = ContentPatcherObjects.cachedRead(mods: [x, Self.modItem("[CP] Y", uniqueId: "Author.Y", version: "1.1.0")],
+                                                      modsRoot: f.mods.path, language: "fr")
+        #expect(second.objects["X_Fig"]?.spriteIndex == 1)  // gardé
+        #expect(second.objects["Y_Fig"]?.spriteIndex == 9)  // relu
+    }
+
+    /// Le cache disque se reprend : une entrée posée d'avance avec l'état exact du pack est
+    /// rendue telle quelle (le pack dit 1, l'entrée dit 42) — preuve qu'il n'a pas été relu.
+    /// Puis la lecture d'un pack changé réécrit le fichier.
+    @Test func theDiskCacheIsReadBackAndRewritten() throws {
+        let f = try ModsFixture()
+        defer { f.remove() }
+        try f.writeIncludePack("[CP] X", uniqueID: "Author.X", id: "X_Fig", spriteIndex: 1)
+        let root = Self.modItem("[CP] X", uniqueId: "Author.X", version: "2.0.0")
+        let dir = try #require(ContentPatcherPacks.packDirectories(of: root, modsRoot: f.mods.path).first)
+        var planted = ContentPatcherObjects()
+        planted.objects["X_Fig"] = GameCatalog.Entry(id: "X_Fig", displayName: "Gardé", texture: nil, spriteIndex: 42, category: 0)
+        let disk = ModObjectsDiskCache(file: f.mods.deletingLastPathComponent().appendingPathComponent("cache.plist"))
+        let key = f.mods.path + "|" + dir.folderName
+        disk.store([key: ModPackEntry(stamp: ModPackStamp.of(dir, in: root, language: "fr"), objects: planted)])
+        #expect(ContentPatcherObjects.cachedRead(mods: [root], modsRoot: f.mods.path, language: "fr", disk: disk)
+            .objects["X_Fig"]?.spriteIndex == 42)
+        let updated = Self.modItem("[CP] X", uniqueId: "Author.X", version: "2.1.0")
+        #expect(ContentPatcherObjects.cachedRead(mods: [updated], modsRoot: f.mods.path, language: "fr", disk: disk)
+            .objects["X_Fig"]?.spriteIndex == 1)
+        #expect(disk.load()[key]?.stamp.version == "2.1.0")
+    }
+
+    @Test func aDamagedDiskCacheIsIgnored() throws {
+        let f = try ModsFixture()
+        defer { f.remove() }
+        let file = f.mods.deletingLastPathComponent().appendingPathComponent("cache.plist")
+        try Data("pas une plist".utf8).write(to: file)
+        #expect(ModObjectsDiskCache(file: file).load().isEmpty)
+        #expect(ModObjectsDiskCache(file: file.appendingPathExtension("absent")).load().isEmpty)
     }
 
     /// Suites 2 — la mémoire ne garde que la **dernière** lecture : lire en

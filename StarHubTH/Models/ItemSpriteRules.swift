@@ -4,7 +4,7 @@ import Foundation
 /// chapeaux, bottes, chemises, pantalons, meubles (B6 inventaire, plan 1 tâche 4).
 /// Les objets simples et les gros objets gardent leur chemin propre ; `objectSprite` :
 /// anneau ou torche, un objet du jeu (table `Objects`, planche des objets) jamais édité.
-enum ItemFamily: Sendable, Hashable {
+enum ItemFamily: String, Codable, Sendable, Hashable {
     case weapon, tool, hat, boots, shirt, pants, furniture, objectSprite
 }
 
@@ -13,7 +13,7 @@ enum ItemFamily: Sendable, Hashable {
 /// `src/lib/ui/art/Sprite.svelte.ts`, MIT, `eecd0c2` — voir `docs/SOURCES.md`).
 /// Type pur : aucune donnée du jeu.
 enum ItemSpriteRules {
-    struct Size: Equatable, Sendable {
+    struct Size: Codable, Equatable, Sendable {
         let width: Int
         let height: Int
     }

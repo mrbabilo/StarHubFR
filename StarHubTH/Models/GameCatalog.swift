@@ -9,7 +9,7 @@ import Foundation
 /// le jeu (B6-D2b) — le jeu l'emporte sur un identifiant commun. Ne sert
 /// qu'à l'affichage : jamais écrit dans une partie.
 struct GameCatalog: Sendable {
-    struct Entry: Equatable, Sendable {
+    struct Entry: Codable, Equatable, Sendable {
         let id: String
         let displayName: String
         /// `nil` : la planche par défaut du jeu.

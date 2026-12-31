@@ -332,6 +332,7 @@ let package = Package(
                 "Models/ContentPatcherObjects.swift",
                 "Models/ContentPatcherTokens.swift",
                 "Models/ModObjectsMemory.swift",
+                "Models/ModObjectsDiskCache.swift",
                 "Models/GlossaryBuilder.swift",
                 "Models/Glossary.swift",
                 "Models/GlossaryStore.swift",

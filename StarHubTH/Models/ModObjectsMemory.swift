@@ -1,82 +1,104 @@
 import Foundation
 
-/// B6-D2b (suites 2) — `cachedRead` gardé en mémoire du processus : le parc
-/// réel prend ~1 min à lire, chaque partie ouverte ne doit plus le payer
-/// qu'une fois. Une **seule** entrée, la dernière lecture — la mémoire
-/// reste bornée ; changer de langue ou de parc relit, c'est voulu :
-/// l'entrée d'avant ne vaut plus rien pour la nouvelle demande.
+/// B6-D2b (suites 2) — `cachedRead` : le cache des objets et icônes de **tous** les
+/// packs Content Patcher, un pack par dossier, que les parties lisent. Le parc réel prend
+/// ~1 min à lire en entier ; ensuite seul un pack dont la version ou les fichiers ont bougé
+/// est relu (`ModPackStamp`). Changer de langue relit, c'est voulu.
+/// `disk` : le même cache gardé d'un lancement à l'autre (`ModObjectsDiskCache`) ;
+/// `nil` (tests) : mémoire du processus seulement, rien d'écrit.
 /// Sûr depuis n'importe quel fil (il court dans la tâche détachée de
 /// `SaveEditSession.loadCatalog`) : signature, lecture et pose passent par
 /// le verrou — deux appels simultanés de la même liste n'en font qu'un.
 /// Sans fil imposé.
 extension ContentPatcherObjects {
-    static func cachedRead(mods: [ModItem], modsRoot: String, language: String) -> ContentPatcherObjects {
-        modObjectsMemory.value(mods: mods, modsRoot: modsRoot, language: language)
+    static func cachedRead(mods: [ModItem], modsRoot: String, language: String,
+                           disk: ModObjectsDiskCache? = nil) -> ContentPatcherObjects {
+        modObjectsMemory.value(mods: mods, modsRoot: modsRoot, language: language, disk: disk)
     }
 }
 
-/// La mémoire de `cachedRead`. `@unchecked Sendable` : l'état vivant ne
-/// sort jamais du verrou (AGENTS.md §4.6).
-private final class ModObjectsMemory: @unchecked Sendable {
-    /// Un pack relevé pour la signature : son `folderName` logique, l'état
-    /// de sa racine — le toggle (§4.1) renomme le dossier physique sans
-    /// toucher au `content.json`, seul l'état de la racine bouge — et la
-    /// date de modification de son `content.json`, qu'une mise à jour de
-    /// mod réécrit. Le reste du pack (inclusions, PNG, i18n) ne compte
-    /// pas : le `content.json` est la porte de tout ce qui se lit.
-    private struct Stamp: Equatable {
-        let folderName: String
-        let rootEnabled: Bool
-        let contentModified: Date
+/// L'état d'un dossier de pack qui dit si sa lecture gardée vaut encore : version du lecteur,
+/// langue, version du mod (manifeste), état de sa racine (le toggle §4.1 renomme le dossier),
+/// et dates de `manifest.json`, `content.json` (qu'une mise à jour réécrit), `config.json`
+/// (jetons) et des deux `i18n` lus (noms affichés, que le hub de traduction réécrit). Les
+/// fichiers `Include` et les PNG ne comptent pas : `content.json` est la porte du reste.
+struct ModPackStamp: Codable, Equatable, Sendable {
+    /// À monter dès que `ContentPatcherObjects.readPack` lit autre chose ou autrement :
+    /// les packs gardés d'une version antérieure ne valent plus rien.
+    static let readerVersion = 2
+
+    var reader = Self.readerVersion
+    let language: String
+    let version: String
+    let enabled: Bool
+    let modified: [Date]
+
+    static func of(_ dir: ContentPatcherPacks.PackDirectory, in root: ModItem, language: String) -> ModPackStamp {
+        let files = ["manifest.json", "content.json", "config.json", "i18n/default.json", "i18n/\(language).json"]
+        return ModPackStamp(language: language, version: owner(of: dir, in: root).version,
+                            enabled: root.isEnabled, modified: files.map { modified(of: dir.path + "/" + $0) })
     }
 
-    /// La langue de la lecture et les packs relevés, dans l'ordre de `read`.
-    private struct Signature: Equatable {
-        let language: String
-        let stamps: [Stamp]
+    /// Le mod qui porte le dossier : le composant du même `folderName`, sinon la racine
+    /// (même règle que le `modId` de la lecture).
+    private static func owner(of dir: ContentPatcherPacks.PackDirectory, in root: ModItem) -> ModItem {
+        root.components.first { $0.folderName == dir.folderName } ?? root
     }
 
-    private let lock = NSLock()
-    /// La dernière lecture — `nil` tant que rien n'a été lu.
-    private var kept: (signature: Signature, value: ContentPatcherObjects)?
-
-    func value(mods: [ModItem], modsRoot: String, language: String) -> ContentPatcherObjects {
-        // Liste vide (scan de l'app pas encore fini, dossier `Mods`
-        // illisible) : rien à lire — et rien à garder, la mémoire ne se
-        // fige pas sur ce vide (revue B6-D suites 2).
-        guard !mods.isEmpty else { return ContentPatcherObjects() }
-        lock.lock()
-        defer { lock.unlock() }
-        // La signature se relève sous le verrou : celle d'une lecture
-        // concurrente ne peut pas se glisser entre le relevé et la
-        // comparaison (revue S2 — l'ancienne mémoire la calculait dehors).
-        let signature = Self.signature(mods: mods, modsRoot: modsRoot, language: language)
-        if let kept, kept.signature == signature { return kept.value }
-        let value = ContentPatcherObjects.read(mods: mods, modsRoot: modsRoot, language: language)
-        kept = (signature: signature, value: value)
-        return value
-    }
-
-    /// La signature d'une demande : la langue, et pour chaque pack de la
-    /// liste — même ordre que `read` — son `folderName`, l'état de sa
-    /// racine et la date de modification de son `content.json`.
-    private static func signature(mods: [ModItem], modsRoot: String, language: String) -> Signature {
-        var stamps: [Stamp] = []
-        for root in ContentPatcherObjects.packRoots(mods) {
-            for dir in ContentPatcherPacks.packDirectories(of: root, modsRoot: modsRoot) {
-                stamps.append(Stamp(folderName: dir.folderName,
-                                    rootEnabled: root.isEnabled,
-                                    contentModified: modified(of: dir.path + "/content.json")))
-            }
-        }
-        return Signature(language: language, stamps: stamps)
-    }
-
-    /// La date de modification d'un fichier, `.distantPast` si elle échappe.
+    /// La date de modification d'un fichier, `.distantPast` s'il manque ou si elle échappe.
     private static func modified(of path: String) -> Date {
         do {
             return try FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date ?? .distantPast
         } catch { return .distantPast }
+    }
+}
+
+/// Une lecture de pack gardée et l'état du dossier au moment de la lire.
+struct ModPackEntry: Codable, Equatable, Sendable {
+    let stamp: ModPackStamp
+    let objects: ContentPatcherObjects
+}
+
+/// La mémoire de `cachedRead` : **un pack par dossier** (`<dossier Mods>|<folderName>`),
+/// relu seulement si son état a bougé — une mise à jour de mod ne relit que ce mod. Le
+/// résultat se rassemble à chaque appel dans l'ordre de `read` (actifs d'abord) : la
+/// priorité entre packs reste juste. Les packs absents de la dernière liste sont oubliés.
+/// `@unchecked Sendable` : l'état vivant ne sort jamais du verrou (AGENTS.md §4.6).
+private final class ModObjectsMemory: @unchecked Sendable {
+    private let lock = NSLock()
+    private var packs: [String: ModPackEntry] = [:]
+    /// Les fichiers disque déjà repris dans `packs` (un par emplacement).
+    private var diskLoaded: Set<URL> = []
+
+    func value(mods: [ModItem], modsRoot: String, language: String, disk: ModObjectsDiskCache?) -> ContentPatcherObjects {
+        // Liste vide (scan de l'app pas encore fini, dossier `Mods`
+        // illisible) : rien à lire — et rien à oublier, la mémoire ne se
+        // vide pas sur ce vide (revue B6-D suites 2).
+        guard !mods.isEmpty else { return ContentPatcherObjects() }
+        lock.lock()
+        defer { lock.unlock() }
+        if let disk, !diskLoaded.contains(disk.file) {
+            diskLoaded.insert(disk.file)
+            for (key, entry) in disk.load() where packs[key] == nil { packs[key] = entry }
+        }
+        var seen = Set<String>()
+        var changed = false
+        let prefix = modsRoot + "|"
+        let result = ContentPatcherObjects.read(mods: mods, modsRoot: modsRoot, language: language) { dir, root in
+            let key = prefix + dir.folderName
+            seen.insert(key)
+            let stamp = ModPackStamp.of(dir, in: root, language: language)
+            if let kept = self.packs[key], kept.stamp == stamp { return kept.objects }
+            let objects = ContentPatcherObjects.readPack(dir, in: root, language: language)
+            self.packs[key] = ModPackEntry(stamp: stamp, objects: objects)
+            changed = true
+            return objects
+        }
+        // Un seul parc gardé : un pack retiré, ou l'ancien dossier `Mods` d'un jeu déplacé, s'oublie.
+        let gone = packs.keys.filter { !seen.contains($0) }
+        for key in gone { packs[key] = nil }
+        if let disk, changed || !gone.isEmpty { disk.store(packs) }
+        return result
     }
 }
 
