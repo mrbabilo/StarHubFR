@@ -19,6 +19,9 @@ where the exact log format was verified.
 - Save editor: weapons, tools, hats, boots, shirts, pants and furniture now show their game icon (read-only, as before).
 - Save editor: silver, gold and iridium items show a quality star on their icon.
 - Save editor: rings, torches, smoked fish, and the hats, boots and furniture added by Content Patcher mods now show their icon; dyed shirts and pants show their colour.
+- Save editor: the backpack and editable chests are shown as a grid of item slots; the selected slot is edited below the grid.
+- Save editor: an empty slot can receive a new item picked from the game's and mods' items (search by name or ID, categories, Mods filter, quantity, quality). Objects and craftables only; flavored items such as jams and wines are not offered yet.
+- Save editor: a Sort button arranges the backpack or a chest in the game's order, without ever merging stacks or changing quantities.
 
 ### Fixed
 

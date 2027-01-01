@@ -878,6 +878,15 @@ garde X138, backup avant écriture, lecture et écriture sans perte
       objet en le choisissant (parties 1.6 et plus), quantité, qualité,
       copier, supprimer ; outils, armes, anneaux, bottes, chemises. Dépend
       de B6-T4 (et B6-T5 pour les images). · **M**
+      **Avancement 2027-01-01** (plan 2 de l'inventaire illustré) : grille de
+      cases et panneau pour le sac et les coffres modifiables ; objet neuf
+      `(O)`/`(BC)` posé dans une case vide depuis un sélecteur (recherche,
+      catégories, mods, quantité, qualité), champs de création relevés dans
+      `StardewValley.Object` décompilé ; tri dans l'ordre du jeu, nœuds
+      permutés entiers. **Reste** : aromatisés (confiture, vin, jus,
+      cornichons : aucun XML relevé), remplacer une case occupée en un geste,
+      copier ; outils, armes, anneaux, bottes, chemises neufs (non-but du
+      plan) ; preuve en jeu d'une partie éditée.
 - [ ] **B6-T7 — Relations.** Points d'amitié par habitant (250 par cœur),
       statut ami / fiancé / marié, création d'une relation absente ;
       prévenir qu'un divorce ne s'annule pas. Prolonge notre changement de
