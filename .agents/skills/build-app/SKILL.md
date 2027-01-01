@@ -30,6 +30,12 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build   # Core se
 
 `python` n'est pas dans le PATH → toujours `python3`. Un build réussi = `[SUCCESS]`.
 
+**Avant chaque commit, même d'un changement Core seul : `python3 build_app.py`.** Lui seul
+porte le cliquet des conventions (plafond de 400 lignes par fichier, fichiers verrouillés comme
+`L10n.swift`) ; `swift test` vert ne le voit pas (T3 du plan 2 de B6 commitée à 442 lignes).
+Fichier au plafond → extension dans un fichier voisin (`Type+Sujet.swift`, à ajouter à
+`Package.swift` s'il est Core).
+
 ## 3. Tester
 
 ```bash
@@ -39,6 +45,14 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build   # Core se
 Si `error: no such module 'Testing'` → **limite d'environnement** (Swift Testing
 exige Xcode complet, pas seulement les Command Line Tools), **pas une régression**.
 Ne pas traiter cet échec comme un bug de code.
+
+- **Durée** : après une édition de Core, la compilation des tests prend 18 à 34 min selon la
+  charge. Depuis un agent : en fond, timeout d'au moins 3 600 s, aucune édition pendant la
+  compilation. Si le build finit (`Build complete!`) mais que les tests sont coupés, relancer
+  seulement l'exécution : `swift test --skip-build --filter …` (quelques secondes).
+- **Aides de test** : chaque dossier de `Tests/` est une cible à part ; une suite de
+  `SaveManagerTests` ne voit pas les aides de `XnbStringDictionaryReaderTests`
+  (`cannot find 'X' in scope`). Recopier la petite aide dans la cible qui l'utilise.
 
 ### Vérifier de la logique que `swift test` ne peut pas atteindre
 
