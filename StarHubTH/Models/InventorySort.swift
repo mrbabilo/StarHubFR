@@ -4,6 +4,8 @@ import Foundation
 /// cases hors objets en tête (ordre relatif gardé), puis les objets par catégorie décroissante,
 /// nom, identifiant, qualité décroissante, quantité décroissante ; les cases vides en fin.
 /// Aucune pile n'est fusionnée ni modifiée : on ne fait que permuter les mêmes cases.
+/// Écart assumé : le nom comparé est le nom affiché (langue du jeu), pas le nom interne anglais
+/// que le jeu compare ; l'ordre entre deux objets de même catégorie peut donc différer en français.
 enum InventorySort {
     /// Les mêmes cases, permutées ; `slotIndex` est réaffecté à la nouvelle position. La catégorie
     /// vient du catalogue ; sans catalogue ou sans entrée, l'objet passe après les autres objets.

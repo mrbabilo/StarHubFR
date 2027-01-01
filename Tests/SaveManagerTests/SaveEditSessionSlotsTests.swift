@@ -131,6 +131,21 @@ import Testing
         #expect(text.components(separatedBy: "<Item").count - 1 == 3)
     }
 
+    /// Revue finale plan 2, Mineur 5 : un nœud déplacé n'est pas réécrit (pas de `<stack>` ajouté).
+    @Test func aMovedNodeKeepsItsBytes() throws {
+        let env = TestEnvironment()
+        defer { env.cleanup() }
+        let bare = "<Item xsi:type=\"Object\"><name>Tuna</name><itemId>130</itemId></Item>"
+        let save = try document(Self.empty + bare, env)
+        let read = try #require(save.inventory())
+        var sorted = [read[1], read[0]]
+        for index in sorted.indices { sorted[index].slotIndex = index }
+        try save.applySlots(bag: SlotEdit.changes(sorted, from: read), chests: nil)
+        let text = String(decoding: save.serialized(), as: UTF8.self)
+        #expect(text.contains(bare))
+        #expect(save.inventory()?.map(\.itemId) == ["130", ""])
+    }
+
     @Test func aNewItemPlacedThenSortedIsWritten() throws {
         let env = TestEnvironment()
         defer { env.cleanup() }

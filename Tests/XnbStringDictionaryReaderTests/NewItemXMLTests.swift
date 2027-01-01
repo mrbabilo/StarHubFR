@@ -67,4 +67,26 @@ struct NewItemXMLTests {
         #expect(catalog.bigCraftables["12"]?.creation?.canBePlacedOutdoors == false)
         #expect(catalog.bigCraftables["12"]?.creation?.canBePlacedIndoors == true)
     }
+
+    /// Revue finale plan 2, Important 3 : ce que le jeu crée dans une autre classe n'est pas créable.
+    @Test func dedicatedClassesAreNotCreatable() {
+        func object(_ type: String, tags: [String] = []) -> XnbValue {
+            .object(["Name": .string("X"), "Type": .string(type), "Category": .int(0),
+                     "ContextTags": .list(tags.map(XnbValue.string))])
+        }
+        let catalog = GameCatalog.build(
+            objects: GameCatalogTests.table([("517", object("Ring")), ("93", object("Crafting", tags: ["torch_item"])),
+                                             ("812", object("Basic")), ("880", object("Basic")), ("24", object("Basic"))]),
+            bigCraftables: GameCatalogTests.table([("221", .object(["Name": .string("Pedestal")])),
+                                                   ("130", .object(["Name": .string("Chest")]))]),
+            language: "fr") { _ in nil }
+        #expect(catalog.objects["517"]?.creation == nil)
+        #expect(catalog.objects["93"]?.creation == nil)
+        #expect(catalog.objects["812"]?.creation == nil)
+        #expect(catalog.objects["880"]?.creation == nil)
+        #expect(catalog.objects["24"]?.creation != nil)
+        #expect(catalog.bigCraftables["221"]?.creation == nil)
+        // Un coffre en sac est un `Object` : créable.
+        #expect(catalog.bigCraftables["130"]?.creation != nil)
+    }
 }

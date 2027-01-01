@@ -49,6 +49,25 @@ import Testing
         #expect(again[0].isObject && !again[0].isBigCraftable && again[0].itemId == "400" && again[0].stack == 5)
     }
 
+    /// Revue finale plan 2, Important 1 et 2 : une case vidée puis garnie s'écrit (pas de faux
+    /// `.changedOnDisk`), avec la quantité et la qualité éditées après la pose.
+    @Test func clearedThenPlacedSlotIsWrittenWithEditedFields() throws {
+        let env = TestEnvironment()
+        defer { env.cleanup() }
+        let save = try document(Self.xml(Self.parsnip + Self.empty), env)
+        let read = try #require(save.inventory())
+        var edited = read
+        edited[0] = InventoryItem.empty(slot: 0)
+        var placed = try #require(InventoryItem.new(slot: 0, from: Self.strawberry(stack: 5)))
+        placed.stack = 50
+        placed.quality = 4
+        edited[0] = placed
+        try save.applySlots(bag: SlotEdit.changes(edited, from: read), chests: nil)
+        let after = try #require(save.inventory())
+        #expect(after.map(\.itemId) == ["400", ""])
+        #expect(after[0].stack == 50 && after[0].quality == 4)
+    }
+
     @Test func refusesASlotFilledSinceReading() throws {
         let env = TestEnvironment()
         defer { env.cleanup() }

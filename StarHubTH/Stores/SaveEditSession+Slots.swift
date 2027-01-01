@@ -7,8 +7,19 @@ struct PickerEntry: Identifiable, Equatable, Sendable {
     /// Venu d'un pack du dossier `Mods` (absent du catalogue du jeu).
     let isMod: Bool
     let category: ItemPickerCategory
+    /// Nom affiché et identifiant en minuscules, calculés une fois : le filtre du sélecteur
+    /// parcourt des milliers d'entrées à chaque frappe.
+    let searchKey: String
 
     var id: String { (isBigCraftable ? "(BC)" : "(O)") + entry.id }
+
+    init(entry: GameCatalog.Entry, isBigCraftable: Bool, isMod: Bool, category: ItemPickerCategory) {
+        self.entry = entry
+        self.isBigCraftable = isBigCraftable
+        self.isMod = isMod
+        self.category = category
+        searchKey = entry.displayName.localizedLowercase + "\n" + entry.id.localizedLowercase
+    }
 }
 
 /// B6 plan 2 — poser un objet neuf dans une case vide, trier le sac ou un coffre. Tout passe par
@@ -30,7 +41,7 @@ extension SaveEditSession {
         }
         let all = (entries(catalog.objects, game: gameCatalog?.objects, big: false)
                    + entries(catalog.bigCraftables, game: gameCatalog?.bigCraftables, big: true))
-            .sorted { ($0.entry.displayName.localizedLowercase, $0.id) < ($1.entry.displayName.localizedLowercase, $1.id) }
+            .sorted { ($0.searchKey, $0.id) < ($1.searchKey, $1.id) }
         pickerCache = all
         return all
     }

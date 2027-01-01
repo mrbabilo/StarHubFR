@@ -17,15 +17,12 @@ struct SaveItemPicker: View {
     private var entries: [PickerEntry] {
         let needle = query.trimmingCharacters(in: .whitespaces).localizedLowercase
         return session.pickableEntries.filter { entry in
-            (category == .all || entry.category == category)
-                && (needle.isEmpty || entry.entry.displayName.localizedLowercase.contains(needle)
-                    || entry.entry.id.localizedLowercase.contains(needle))
+            (category == .all || entry.category == category) && (needle.isEmpty || entry.searchKey.contains(needle))
         }
     }
 
-    private var selected: PickerEntry? {
-        session.pickableEntries.first { $0.id == selectedId }
-    }
+    /// L'entrée choisie ; gardée à part : la chercher dans des milliers d'entrées à chaque rendu coûte.
+    @State private var selected: PickerEntry?
 
     var body: some View {
         let shown = entries
@@ -65,7 +62,8 @@ struct SaveItemPicker: View {
                 .padding(12)
         }
         .frame(minWidth: 460, idealWidth: 520, minHeight: 420, idealHeight: 560)
-        .onChange(of: selectedId) { _, _ in
+        .onChange(of: selectedId) { _, id in
+            selected = shown.first { $0.id == id }
             if selected?.isBigCraftable == true { quality = 0 }
         }
     }

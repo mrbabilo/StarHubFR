@@ -30,6 +30,8 @@ extension ContentPatcherObjects {
             }
         }
         guard let name = text("Name"), let type = text("Type"), let price = number("Price", 0) else { return nil }
+        let tags = (ContentPatcherPacks.field(fields, "ContextTags") as? [Any])?.compactMap { $0 as? String } ?? []
+        guard !GameCatalog.needsDedicatedClass(id: id, type: type, tags: tags, big: big) else { return nil }
         var creation = GameCatalog.Creation(name: (name?.isEmpty == false ? name : nil) ?? id,
                                             type: big ? "Crafting" : type, price: price)
         if big {

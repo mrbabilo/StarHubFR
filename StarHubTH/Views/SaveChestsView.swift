@@ -131,11 +131,6 @@ struct SaveChestsView: View {
                       localization: localization) {
             pickerSlot = PickerSlot(index: $0)
         }
-        .sheet(item: $pickerSlot) { slot in
-            SaveItemPicker(session: session, localization: localization) {
-                session.place($0, inChest: chest.id, slot: slot.index)
-            }
-        }
     }
 
     @ViewBuilder
@@ -187,6 +182,12 @@ struct SaveChestsView: View {
             }
             .formStyle(.grouped)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Posée sur le détail, pas dans une ligne du formulaire que la liste recycle.
+            .sheet(item: $pickerSlot) { slot in
+                SaveItemPicker(session: session, localization: localization) {
+                    session.place($0, inChest: chest.id, slot: slot.index)
+                }
+            }
         } else {
             ContentUnavailableView {
                 Label(localization.L(L10n.Saves.chestPick), systemImage: "archivebox")

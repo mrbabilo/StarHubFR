@@ -26,13 +26,14 @@ extension SaveDocument {
         if let chests { targets += try chestTargets(chests) }
         for target in targets {
             let now = Self.slots(target.nodes)
-            let leaving = Set(Self.moves(target.edits).values)
+            // La case porte encore ce qui a été lu : un objet neuf ne remplace donc qu'une case lue
+            // vide, vidée par l'utilisateur, ou dont l'objet part ailleurs dans le même tri.
             for edit in target.edits {
                 guard now.indices.contains(edit.read.slotIndex), now[edit.read.slotIndex].holdsSameItem(as: edit.read)
                 else { throw .changedOnDisk }
-                // Un objet neuf ne se pose que sur un nœud encore vide, ou dont l'objet part ailleurs (tri).
-                if edit.edited.created != nil, !Self.isNil(target.nodes[edit.read.slotIndex]),
-                   !leaving.contains(edit.read.slotIndex) { throw .changedOnDisk }
+            }
+            for (to, from) in Self.moves(target.edits) {
+                guard target.nodes.indices.contains(from), target.nodes[to].parent is XMLElement else { throw .malformed }
             }
         }
         for target in targets {
@@ -64,7 +65,8 @@ extension SaveDocument {
             if let copy = nodes[from].copy() as? XMLElement { copies[from] = copy }
         }
         var result = nodes
-        for (to, from) in moves where nodes.indices.contains(to) {
+        // Rangs et parents vérifiés par `applySlots` avant toute écriture.
+        for (to, from) in moves {
             guard let copy = copies[from]?.copy() as? XMLElement,
                   let parent = nodes[to].parent as? XMLElement else { continue }
             parent.replaceChild(at: nodes[to].index, with: copy)
@@ -137,17 +139,27 @@ extension SaveDocument {
             if let created = item.created {
                 // Remplacé en place (même parent, même rang) : la liste garde sa longueur. Nœud
                 // vide ou dont l'objet part ailleurs : vérifié par `applySlots`.
+                // Quantité et qualité éditées dans le panneau après la pose : celles de la case.
+                var placed = created
+                placed.stack = item.stack
+                placed.quality = item.quality
                 guard let parent = node.parent as? XMLElement,
-                      let element = NewItemXML.element(for: created) else { continue }
+                      let element = NewItemXML.element(for: placed) else { continue }
                 parent.replaceChild(at: node.index, with: element)
             } else if item.isObject {
-                let stack = "\(max(1, item.stack))"
-                if let element = node.elements(forName: "stack").first {
-                    element.stringValue = stack
-                } else {
-                    node.addChild(XMLElement(name: "stack", stringValue: stack))
+                // Rien n'est réécrit qui n'a pas changé : un nœud déplacé par un tri garde ses octets.
+                let element = node.elements(forName: "stack").first
+                if item.stack != (Int(element?.stringValue ?? "1") ?? 1) {
+                    let stack = "\(max(1, item.stack))"
+                    if let element {
+                        element.stringValue = stack
+                    } else {
+                        node.addChild(XMLElement(name: "stack", stringValue: stack))
+                    }
                 }
-                node.elements(forName: "itemId").first?.stringValue = item.itemId
+                if let id = node.elements(forName: "itemId").first, id.stringValue != item.itemId {
+                    id.stringValue = item.itemId
+                }
                 writeQuality(item, to: node)
             } else if item.name.isEmpty {
                 node.setChildren(nil)

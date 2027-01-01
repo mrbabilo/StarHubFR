@@ -121,7 +121,7 @@ struct GameCatalog: Sendable {
                                    texture: texture?.isEmpty == false ? texture : nil,
                                    spriteIndex: fields["SpriteIndex"]?.intValue ?? 0,
                                    category: big ? bigCraftableCategory : fields["Category"]?.intValue ?? 0,
-                                   creation: creation(fields, name: name, big: big))
+                                   creation: creation(fields, id: id, name: name, big: big))
             }
             return result
         }
@@ -244,7 +244,10 @@ enum CatalogProblem: Error, Equatable, Sendable {
 
 extension GameCatalog {
     /// Les champs de création d'une ligne de `Data/Objects` ou `Data/BigCraftables`.
-    static func creation(_ fields: [String: XnbValue], name: String, big: Bool) -> Creation {
+    static func creation(_ fields: [String: XnbValue], id: String, name: String, big: Bool) -> Creation? {
+        var tags: [String] = []
+        if case .list(let values)? = fields["ContextTags"] { tags = values.compactMap(\.stringValue) }
+        guard !needsDedicatedClass(id: id, type: fields["Type"]?.stringValue, tags: tags, big: big) else { return nil }
         var creation = Creation(name: name, type: big ? "Crafting" : fields["Type"]?.stringValue,
                                 price: fields["Price"]?.intValue ?? 0)
         if big {
@@ -256,6 +259,17 @@ extension GameCatalog {
             creation.edibility = fields["Edibility"]?.intValue ?? -300
         }
         return creation
+    }
+
+    /// Les objets que le jeu ne crée pas comme un `Object` simple (`ObjectDataDefinition` et
+    /// `BigCraftableDataDefinition.CreateItem`, décompilés 1.6.15) : torche (`Torch`), anneau
+    /// (`Ring`, `CombinedRing`), `812` (`ColoredObject`), `(BC)221` (`ItemPedestal`). Écrits en
+    /// `xsi:type="Object"`, ils perdraient leur effet : jamais proposés à la création.
+    static func needsDedicatedClass(id: String, type: String?, tags: [String], big: Bool) -> Bool {
+        if big { return id == "221" }
+        let lowered = Set(tags.map { $0.lowercased() })
+        return ["801", "812", "880"].contains(id) || type?.lowercased() == "ring"
+            || lowered.contains("torch_item") || lowered.contains("item_type_ring")
     }
 }
 
