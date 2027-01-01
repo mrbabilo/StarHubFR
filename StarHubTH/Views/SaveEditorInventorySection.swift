@@ -14,21 +14,54 @@ enum SlotQuantityFormat {
 struct SaveEditorInventorySection: View {
     @Bindable var session: SaveEditSession
     @ObservedObject var localization: LocalizationStore
+    @State private var selection: Int?
+    @State private var pickerSlot: PickerSlot?
 
     var body: some View {
-        Section(localization.L(L10n.Saves.inventoryEditor)) {
+        Section {
             if let problem = session.catalogProblem {
                 SaveCatalogProblemLine(problem: problem, localization: localization)
             }
             SaveModsLoadingLine(session: session, localization: localization)
-            ForEach(session.inventory.indices, id: \.self) { index in
-                let item = session.inventory[index]
-                if item.isObject || !item.name.isEmpty {
-                    SaveSlotRow(item: $session.inventory[index], icon: session.icon(item),
-                                displayName: session.displayName(item), localization: localization)
+            SaveSlotGrid(items: session.inventory, selection: $selection, session: session, localization: localization)
+            SaveSlotPanel(items: $session.inventory, selection: selection, session: session, localization: localization) {
+                pickerSlot = PickerSlot(index: $0)
+            }
+        } header: {
+            HStack {
+                Text(localization.L(L10n.Saves.inventoryEditor))
+                Spacer()
+                SaveSortButton(localization: localization) {
+                    selection = nil
+                    session.sortBag()
                 }
             }
         }
+        .sheet(item: $pickerSlot) { slot in
+            SaveItemPicker(session: session, localization: localization) { session.place($0, inBagSlot: slot.index) }
+        }
+    }
+}
+
+/// The slot an item picker was opened for (sheet identity).
+struct PickerSlot: Identifiable {
+    let index: Int
+    var id: Int { index }
+}
+
+/// « Sort » with its icon; icon alone (tooltip kept) when the row is narrow.
+struct SaveSortButton: View {
+    @ObservedObject var localization: LocalizationStore
+    let action: () -> Void
+
+    var body: some View {
+        AdaptiveLabels {
+            Button(action: action) {
+                Label(localization.L(L10n.Saves.sort), systemImage: "arrow.up.arrow.down")
+            }
+            .help(localization.L(L10n.Saves.sortHint))
+        }
+        .fixedSize()
     }
 }
 

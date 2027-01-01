@@ -6,6 +6,8 @@ struct SaveChestsView: View {
     @ObservedObject var localization: LocalizationStore
     @State private var query = ""
     @State private var selectedId: String?
+    @State private var selectedSlot: Int?
+    @State private var pickerSlot: PickerSlot?
 
     private var labels: SaveChest.Labels {
         SaveChest.Labels(chest: localization.L(L10n.Saves.chestDefault),
@@ -57,6 +59,7 @@ struct SaveChestsView: View {
 
             detail(groups.flatMap(\.chests).first { $0.id == selectedId })
         }
+        .onChange(of: selectedId) { _, _ in selectedSlot = nil }
         .onChange(of: visibleIds) { _, ids in
             if let id = selectedId, !ids.contains(id) { selectedId = nil }
         }
@@ -107,10 +110,32 @@ struct SaveChestsView: View {
             + localization.plural(L10n.Saves.chestUsedCount, chest.occupiedCount)
     }
 
-    private func editableRow(chest index: Int, slot: Int) -> some View {
-        let item = session.chests[index].items[slot]
-        return SaveSlotRow(item: $session.chests[index].items[slot], icon: session.icon(item),
-                           displayName: session.displayName(item), localization: localization)
+    /// Grid, selected slot and « Sort » of an editable chest (B6 plan 2); full chest: a line says so.
+    @ViewBuilder
+    private func editableSlots(chest index: Int) -> some View {
+        let chest = session.chests[index]
+        HStack {
+            if session.freeSlotCount(inChest: chest.id) == 0 {
+                Text(localization.L(L10n.Saves.chestFull))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            SaveSortButton(localization: localization) {
+                selectedSlot = nil
+                session.sortChest(chest.id)
+            }
+        }
+        SaveSlotGrid(items: chest.items, selection: $selectedSlot, session: session, localization: localization)
+        SaveSlotPanel(items: $session.chests[index].items, selection: selectedSlot, session: session,
+                      localization: localization) {
+            pickerSlot = PickerSlot(index: $0)
+        }
+        .sheet(item: $pickerSlot) { slot in
+            SaveItemPicker(session: session, localization: localization) {
+                session.place($0, inChest: chest.id, slot: slot.index)
+            }
+        }
     }
 
     @ViewBuilder
@@ -137,13 +162,11 @@ struct SaveChestsView: View {
                 }
 
                 Section {
-                    if held.isEmpty {
+                    if chest.isEditable, let index = session.chests.firstIndex(where: { $0.id == chest.id }) {
+                        editableSlots(chest: index)
+                    } else if held.isEmpty {
                         Text(localization.L(L10n.Saves.chestAllEmpty))
                             .foregroundStyle(.secondary)
-                    } else if chest.isEditable, let index = session.chests.firstIndex(where: { $0.id == chest.id }) {
-                        ForEach(chest.items.indices.filter { !chest.items[$0].name.isEmpty }, id: \.self) { slot in
-                            editableRow(chest: index, slot: slot)
-                        }
                     } else {
                         ForEach(held) { item in
                             HStack(spacing: 10) {
