@@ -472,6 +472,7 @@ let package = Package(
                 "Stores/NexusDownloadStore.swift",
                 "Stores/NavigationStore.swift",
                 "Stores/SaveEditSession.swift",
+                "Stores/SaveEditSession+Slots.swift",
                 "Stores/NavigationStore+Settings.swift",
                 "Stores/NavigationStore+Backups.swift",
                 "Stores/NavigationStore+Segments.swift",

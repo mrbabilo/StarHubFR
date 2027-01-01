@@ -25,7 +25,12 @@ final class SaveEditSession {
     private(set) var loaded: SaveContents?
     /// B4 — les noms des objets dans la langue du jeu, lus une fois par session ;
     /// `nil` tant qu'ils ne sont pas arrivés, ou si la lecture a échoué (`catalogProblem`).
-    private(set) var catalog: GameCatalog?
+    private(set) var catalog: GameCatalog? {
+        didSet { pickerCache = nil }
+    }
+    /// B6 plan 2 — les objets créables du sélecteur, calculés à la première demande et
+    /// oubliés à chaque nouveau catalogue (fusion des mods) : `pickableEntries`.
+    @ObservationIgnored var pickerCache: [PickerEntry]?
     private(set) var catalogProblem: CatalogProblem?
     private var catalogRequested = false
     /// B6-C3 — les planches d'icônes, lues juste après un catalogue réussi ;
@@ -36,7 +41,7 @@ final class SaveEditSession {
     private(set) var modsLoaded = false
     /// Le catalogue du jeu seul, gardé pour refaire la fusion si la liste des
     /// mods arrive après la première (`mergeLateMods`).
-    private var gameCatalog: GameCatalog?
+    private(set) var gameCatalog: GameCatalog?
     /// Vrai quand la dernière fusion n'a trouvé aucun objet de mod.
     private var modsMergeWasEmpty = false
     /// Les images déjà découpées, par clé d'icône

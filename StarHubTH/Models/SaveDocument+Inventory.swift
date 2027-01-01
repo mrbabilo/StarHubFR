@@ -26,14 +26,51 @@ extension SaveDocument {
         if let chests { targets += try chestTargets(chests) }
         for target in targets {
             let now = Self.slots(target.nodes)
+            let leaving = Set(Self.moves(target.edits).values)
             for edit in target.edits {
                 guard now.indices.contains(edit.read.slotIndex), now[edit.read.slotIndex].holdsSameItem(as: edit.read)
                 else { throw .changedOnDisk }
-                // Un objet neuf ne se pose que sur un nœud encore vide.
-                if edit.edited.created != nil, !Self.isNil(target.nodes[edit.read.slotIndex]) { throw .changedOnDisk }
+                // Un objet neuf ne se pose que sur un nœud encore vide, ou dont l'objet part ailleurs (tri).
+                if edit.edited.created != nil, !Self.isNil(target.nodes[edit.read.slotIndex]),
+                   !leaving.contains(edit.read.slotIndex) { throw .changedOnDisk }
             }
         }
-        for target in targets { Self.apply(target.edits.map(\.edited), to: target.nodes) }
+        for target in targets {
+            let nodes = Self.move(target.edits, in: target.nodes)
+            Self.apply(target.edits.map(\.edited), to: nodes)
+        }
+    }
+
+    /// Les cases déplacées (tri) : rang d'arrivée → rang d'origine. Une case arrive d'ailleurs quand
+    /// l'objet édité porte l'`id` d'une case lue à un autre rang ; les `InventoryItem` d'une lecture
+    /// gardent leur `id`, un tri ne fait que les permuter.
+    private static func moves(_ edits: [SlotEdit]) -> [Int: Int] {
+        let origin = Dictionary(edits.map { ($0.read.id, $0.read.slotIndex) }, uniquingKeysWith: { a, _ in a })
+        var moves: [Int: Int] = [:]
+        for edit in edits where edit.edited.id != edit.read.id {
+            if let from = origin[edit.edited.id], from != edit.read.slotIndex { moves[edit.read.slotIndex] = from }
+        }
+        return moves
+    }
+
+    /// Pose à chaque rang d'arrivée une copie du nœud d'origine, entier (`modData` compris). Toutes
+    /// les copies sont prises **avant** le premier remplacement : une permutation forme des cycles.
+    /// Rend la liste des nœuds après déplacement, où `apply` pose ensuite les champs modifiés.
+    private static func move(_ edits: [SlotEdit], in nodes: [XMLElement]) -> [XMLElement] {
+        let moves = moves(edits)
+        guard !moves.isEmpty else { return nodes }
+        var copies: [Int: XMLElement] = [:]
+        for from in Set(moves.values) where nodes.indices.contains(from) {
+            if let copy = nodes[from].copy() as? XMLElement { copies[from] = copy }
+        }
+        var result = nodes
+        for (to, from) in moves where nodes.indices.contains(to) {
+            guard let copy = copies[from]?.copy() as? XMLElement,
+                  let parent = nodes[to].parent as? XMLElement else { continue }
+            parent.replaceChild(at: nodes[to].index, with: copy)
+            result[to] = copy
+        }
+        return result
     }
 
     /// Une case par nœud `<Item>` (`<items>` d'un sac ou d'un coffre, `ArrayOfItem` d'un inventaire global).
@@ -98,8 +135,9 @@ extension SaveDocument {
         for item in items where nodes.indices.contains(item.slotIndex) {
             let node = nodes[item.slotIndex]
             if let created = item.created {
-                // Remplacé en place (même parent, même rang) : la liste garde sa longueur.
-                guard isNil(node), let parent = node.parent as? XMLElement,
+                // Remplacé en place (même parent, même rang) : la liste garde sa longueur. Nœud
+                // vide ou dont l'objet part ailleurs : vérifié par `applySlots`.
+                guard let parent = node.parent as? XMLElement,
                       let element = NewItemXML.element(for: created) else { continue }
                 parent.replaceChild(at: node.index, with: element)
             } else if item.isObject {
