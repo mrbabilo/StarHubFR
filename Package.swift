@@ -331,6 +331,7 @@ let package = Package(
                 "Models/ItemIconMemory.swift",
                 "Models/ContentPatcherObjects.swift",
                 "Models/ContentPatcherTokens.swift",
+                "Models/ContentPatcherObjects+Creation.swift",
                 "Models/ContentPatcherPackFile.swift",
                 "Models/ModObjectsMemory.swift",
                 "Models/ModObjectsDiskCache.swift",
