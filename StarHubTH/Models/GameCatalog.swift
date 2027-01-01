@@ -18,6 +18,26 @@ struct GameCatalog: Sendable {
         let category: Int
         /// Taille dessinée d'un meuble ; `nil` pour les autres.
         var size: ItemSpriteRules.Size?
+        /// Ce qu'il faut écrire pour créer l'objet (B6 plan 2) ; `nil` : jamais proposé à la création
+        /// (familles, champ de mod illisible).
+        var creation: Creation?
+    }
+
+    /// Les champs que le jeu pose en créant un objet (`Object(itemId, stack)`, `Object(tile, itemId)`
+    /// de `StardewValley.Object`, décompilé 1.6.15) et ne recalcule **jamais** au chargement : un nœud
+    /// sans `<price>` se vend 0, sans `<name>` s'appelle `Error Item`. Valeurs par défaut = celles de
+    /// `ObjectData` / `BigCraftableData` (champ absent des données).
+    struct Creation: Codable, Equatable, Sendable {
+        /// `Name` interne ; l'identifiant s'il manque (`ItemRegistry…InternalName`).
+        var name: String
+        /// `Type` d'un objet (`Basic`, `Cooking`…) ; `Crafting` pour un gros objet ; `nil` : non écrit.
+        var type: String?
+        var price: Int = 0
+        var edibility: Int = -300
+        var fragility: Int = 0
+        var canBePlacedOutdoors = false
+        var canBePlacedIndoors = false
+        var isLamp = false
     }
 
     let objects: [String: Entry]
@@ -89,7 +109,7 @@ struct GameCatalog: Sendable {
             if let suffix, let text = strings("\(file).\(suffix)")?[key] { return text }
             return strings(file)?[key] ?? name
         }
-        func entries(_ table: XnbValue, category fixed: Int?) -> [String: Entry] {
+        func entries(_ table: XnbValue, big: Bool) -> [String: Entry] {
             guard case .dictionary(let pairs) = table else { return [:] }
             var result: [String: Entry] = [:]
             for pair in pairs {
@@ -100,12 +120,13 @@ struct GameCatalog: Sendable {
                                    displayName: resolve(fields["DisplayName"]?.stringValue ?? "", name: name),
                                    texture: texture?.isEmpty == false ? texture : nil,
                                    spriteIndex: fields["SpriteIndex"]?.intValue ?? 0,
-                                   category: fixed ?? fields["Category"]?.intValue ?? 0)
+                                   category: big ? bigCraftableCategory : fields["Category"]?.intValue ?? 0,
+                                   creation: creation(fields, name: name, big: big))
             }
             return result
         }
-        return GameCatalog(objects: entries(objects, category: nil),
-                           bigCraftables: entries(bigCraftables, category: bigCraftableCategory),
+        return GameCatalog(objects: entries(objects, big: false),
+                           bigCraftables: entries(bigCraftables, big: true),
                            families: familyEntries(tables, resolve: { resolve($0, name: $1) }))
     }
 
@@ -221,7 +242,29 @@ enum CatalogProblem: Error, Equatable, Sendable {
     case unreadable(String)
 }
 
+extension GameCatalog {
+    /// Les champs de création d'une ligne de `Data/Objects` ou `Data/BigCraftables`.
+    static func creation(_ fields: [String: XnbValue], name: String, big: Bool) -> Creation {
+        var creation = Creation(name: name, type: big ? "Crafting" : fields["Type"]?.stringValue,
+                                price: fields["Price"]?.intValue ?? 0)
+        if big {
+            creation.fragility = fields["Fragility"]?.intValue ?? 0
+            creation.canBePlacedOutdoors = fields["CanBePlacedOutdoors"]?.boolValue ?? true
+            creation.canBePlacedIndoors = fields["CanBePlacedIndoors"]?.boolValue ?? true
+            creation.isLamp = fields["IsLamp"]?.boolValue ?? false
+        } else {
+            creation.edibility = fields["Edibility"]?.intValue ?? -300
+        }
+        return creation
+    }
+}
+
 private extension XnbValue {
+    var boolValue: Bool? {
+        if case .bool(let value) = self { return value }
+        return nil
+    }
+
     var stringValue: String? {
         if case .string(let value) = self { return value }
         return nil

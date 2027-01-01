@@ -337,6 +337,7 @@ let package = Package(
                 "Models/ItemIconDiskCache.swift",
                 "Models/ItemPickerCategory.swift",
                 "Models/InventorySort.swift",
+                "Models/NewItemXML.swift",
                 "Models/GlossaryBuilder.swift",
                 "Models/Glossary.swift",
                 "Models/GlossaryStore.swift",

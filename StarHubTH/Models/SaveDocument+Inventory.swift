@@ -29,6 +29,8 @@ extension SaveDocument {
             for edit in target.edits {
                 guard now.indices.contains(edit.read.slotIndex), now[edit.read.slotIndex].holdsSameItem(as: edit.read)
                 else { throw .changedOnDisk }
+                // Un objet neuf ne se pose que sur un nœud encore vide.
+                if edit.edited.created != nil, !Self.isNil(target.nodes[edit.read.slotIndex]) { throw .changedOnDisk }
             }
         }
         for target in targets { Self.apply(target.edits.map(\.edited), to: target.nodes) }
@@ -95,7 +97,12 @@ extension SaveDocument {
     static func apply(_ items: [InventoryItem], to nodes: [XMLElement]) {
         for item in items where nodes.indices.contains(item.slotIndex) {
             let node = nodes[item.slotIndex]
-            if item.isObject {
+            if let created = item.created {
+                // Remplacé en place (même parent, même rang) : la liste garde sa longueur.
+                guard isNil(node), let parent = node.parent as? XMLElement,
+                      let element = NewItemXML.element(for: created) else { continue }
+                parent.replaceChild(at: node.index, with: element)
+            } else if item.isObject {
                 let stack = "\(max(1, item.stack))"
                 if let element = node.elements(forName: "stack").first {
                     element.stringValue = stack
@@ -111,6 +118,11 @@ extension SaveDocument {
                 }
             }
         }
+    }
+
+    /// Une case vide : `<Item xsi:nil="true" />`.
+    static func isNil(_ node: XMLElement) -> Bool {
+        node.attribute(forName: "xsi:nil")?.stringValue == "true"
     }
 
     /// `<quality>` posé seulement s'il diffère de la lecture (absent = 0) : une case dont seule la

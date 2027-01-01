@@ -334,7 +334,50 @@ private final class PackReader {
         return GameCatalog.Entry(id: id, displayName: displayName(id: id, fields: fields), texture: texture,
                                  spriteIndex: spriteIndex,
                                  category: big ? GameCatalog.bigCraftableCategory
-                                               : (Self.int(ContentPatcherPacks.field(fields, "Category")) ?? 0))
+                                               : (Self.int(ContentPatcherPacks.field(fields, "Category")) ?? 0),
+                                 creation: creation(id: id, fields: fields, big: big))
+    }
+
+    /// Les champs de création (`GameCatalog.Creation`) d'une entrée `EditData` ; un champ présent
+    /// mais illisible (jeton non résolu, texte pour un nombre) rend `nil` : l'objet n'est pas proposé
+    /// à la création plutôt qu'écrit faux. Absent : la valeur par défaut des données du jeu.
+    private func creation(id: String, fields: [String: Any], big: Bool) -> GameCatalog.Creation? {
+        func text(_ key: String) -> String?? {
+            guard let raw = ContentPatcherPacks.field(fields, key) else { return .some(nil) }
+            guard let string = raw as? String else { return nil }
+            let value = Tokens.substitute(string, tokens)
+            return value.resolved ? .some(value.text) : nil
+        }
+        func number(_ key: String, _ fallback: Int) -> Int? {
+            guard let raw = ContentPatcherPacks.field(fields, key) else { return fallback }
+            guard let string = raw as? String else { return Self.int(raw) }
+            let value = Tokens.substitute(string, tokens)
+            return value.resolved ? Self.int(value.text) : nil
+        }
+        func flag(_ key: String, _ fallback: Bool) -> Bool? {
+            guard let raw = ContentPatcherPacks.field(fields, key) else { return fallback }
+            if let value = raw as? Bool { return value }
+            switch (raw as? String)?.trimmingCharacters(in: .whitespaces).lowercased() {
+            case "true": return true
+            case "false": return false
+            default: return nil
+            }
+        }
+        guard let name = text("Name"), let type = text("Type"), let price = number("Price", 0) else { return nil }
+        var creation = GameCatalog.Creation(name: (name?.isEmpty == false ? name : nil) ?? id,
+                                            type: big ? "Crafting" : type, price: price)
+        if big {
+            guard let fragility = number("Fragility", 0), let outdoors = flag("CanBePlacedOutdoors", true),
+                  let indoors = flag("CanBePlacedIndoors", true), let lamp = flag("IsLamp", false) else { return nil }
+            creation.fragility = fragility
+            creation.canBePlacedOutdoors = outdoors
+            creation.canBePlacedIndoors = indoors
+            creation.isLamp = lamp
+        } else {
+            guard let edibility = number("Edibility", -300) else { return nil }
+            creation.edibility = edibility
+        }
+        return creation
     }
 
     /// `{{i18n:clé}}` (langue puis default) ; sinon littéral sans jeton ;

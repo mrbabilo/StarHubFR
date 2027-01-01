@@ -26,7 +26,7 @@ extension ContentPatcherObjects {
 struct ModPackStamp: Codable, Equatable, Sendable {
     /// À monter dès que `ContentPatcherObjects.readPack` lit autre chose ou autrement :
     /// les packs gardés d'une version antérieure ne valent plus rien.
-    static let readerVersion = 3
+    static let readerVersion = 4
 
     var reader = Self.readerVersion
     let language: String

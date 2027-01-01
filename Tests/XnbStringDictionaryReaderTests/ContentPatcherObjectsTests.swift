@@ -184,6 +184,35 @@ struct ContentPatcherObjectsTests {
         #expect(slashed.textures[ContentPatcherObjects.assetKey("Mods/Author.Mod/Objects")] == Self.location(png))
     }
 
+    /// B6 plan 2 : les champs de création d'une entrée `EditData` (défauts du jeu si absents,
+    /// `nil` si un champ présent est illisible).
+    @Test func creationFieldsOfEditDataEntries() throws {
+        let f = try PackFixture()
+        defer { f.remove() }
+        try f.write("content.json", #"""
+        {
+            "Format": "2.9.0",
+            "Changes": [
+                { "Action": "EditData", "Target": "Data/Objects", "Entries": {
+                    "A_Fig": { "Name": "Fig", "Type": "Basic", "Price": 120, "Edibility": "15", "SpriteIndex": 3 },
+                    "A_Bare": { "SpriteIndex": 4 },
+                    "A_Tok": { "Name": "Tok", "Price": "{{Unknown}}", "SpriteIndex": 5 }
+                } },
+                { "Action": "EditData", "Target": "Data/BigCraftables", "Entries": {
+                    "A_Keg": { "Name": "Keg", "Price": 50, "CanBePlacedOutdoors": false, "IsLamp": true }
+                } }
+            ]
+        }
+        """#)
+        let result = f.read(modId: "A")
+        #expect(result.objects["A_Fig"]?.creation == GameCatalog.Creation(name: "Fig", type: "Basic", price: 120, edibility: 15))
+        #expect(result.objects["A_Bare"]?.creation == GameCatalog.Creation(name: "A_Bare", type: nil, price: 0, edibility: -300))
+        #expect(result.objects["A_Tok"] != nil)
+        #expect(result.objects["A_Tok"]?.creation == nil)
+        #expect(result.bigCraftables["A_Keg"]?.creation == GameCatalog.Creation(
+            name: "Keg", type: "Crafting", price: 50, canBePlacedOutdoors: false, canBePlacedIndoors: true, isLamp: true))
+    }
+
     @Test func hatsBootsAndFurnitureTextEntries() throws {
         let f = try PackFixture()
         defer { f.remove() }

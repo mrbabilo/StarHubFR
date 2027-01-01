@@ -30,6 +30,9 @@ struct InventoryItem: Identifiable, Equatable {
     var preservedId: String?
     /// `<colorSameIndexAsParentSheetIndex>` : la couleur teinte la case de base, sinon la case suivante.
     var tintsBase: Bool = false
+    /// Objet neuf posé dans une case lue vide : l'écriture remplace le nœud `xsi:nil` par
+    /// `NewItemXML.element` au lieu de modifier un nœud existant. `nil` pour une case lue.
+    var created: NewItem?
 
     /// Seuls les objets simples portent une qualité éditable (pas les gros objets ni les armes).
     var qualityEditable: Bool { isObject && !isBigCraftable }
